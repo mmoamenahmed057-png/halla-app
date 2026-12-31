@@ -324,7 +324,7 @@ async function handleBulkDataWrite(request, env, member, origin, table) {
     cleanRows.push(validated.value);
   }
 
-  const base = String(env.SUPABASE_URL).replace(/\\/+$/, "");
+  const base = String(env.SUPABASE_URL).replace(/\/+$/, "");
   let upstream;
   try {
     upstream = await fetch(base + "/rest/v1/" + table, {
@@ -471,7 +471,7 @@ async function handleApi(request, env, origin) {
 
   if (request.method === "GET" && url.pathname === "/api/me") return json({ authenticated: true, role: member.role }, 200, headers);
 
-  const bulkMatch = url.pathname.match(/^\\/api\\/data\\/bulk\\/([a-z_]+)$/);
+  const bulkMatch = url.pathname.match(/^\/api\/data\/bulk\/([a-z_]+)$/);
   if (request.method === "POST" && bulkMatch) {
     const table = bulkMatch[1];
     if (!Object.prototype.hasOwnProperty.call(DATA_TABLES, table)) return json({ error: "جدول المزامنة غير مسموح به." }, 404, headers);
