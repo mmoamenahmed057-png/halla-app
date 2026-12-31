@@ -329,11 +329,11 @@ async function handleDataRead(request, env, member, origin, table) {
 
 async function handleDataWrite(request, env, member, origin, table, rowKey) {
   const headers = corsHeaders(origin);
+  const method = request.method;
   if (member.role !== "admin") return json({ error: "التعديل والحذف متاحان للأدمن فقط." }, 403, headers);
   if (method === "DELETE" && table === "hotels") return json({ error: "لا يمكن حذف سجل فندق مباشرةً حتى لا تتغير معرفات الفنادق المرتبطة بالأسعار والحجوزات." }, 409, headers);
 
   const config = DATA_TABLES[table];
-  const method = request.method;
   let action, body = null;
   if (method === "POST" && rowKey === null) {
     action = "insert";
