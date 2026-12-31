@@ -35,7 +35,7 @@ function corsHeaders(origin) {
   if (!origin) return {};
   return {
     "access-control-allow-origin": origin,
-    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "access-control-allow-headers": "Authorization, Content-Type",
     "access-control-max-age": "86400",
     "vary": "Origin",
@@ -209,6 +209,191 @@ async function callOpenAI(messages, env) {
   return { value: { provider: "openai", model: model, text: text.trim(), usage: data.usage || null } };
 }
 
+
+const DATA_TABLES = {
+  hotels: {
+    primaryKey: "id",
+    insertable: ["id", "name", "line", "city", "stars", "board", "price_basis", "child_policy", "rooms", "extras"],
+    updatable: ["name", "line", "city", "stars", "board", "price_basis", "child_policy", "rooms", "extras"],
+  },
+  prices: {
+    primaryKey: "id",
+    insertable: ["id", "hotel_id", "room_idx", "date_from", "date_to", "sgl", "dbl", "tpl", "is_first", "meal"],
+    updatable: ["hotel_id", "room_idx", "date_from", "date_to", "sgl", "dbl", "tpl", "is_first", "meal"],
+  },
+  hotel_adjust: {
+    primaryKey: "hotel_id",
+    insertable: ["hotel_id", "adj_pct", "adj_flat"],
+    updatable: ["adj_pct", "adj_flat"],
+  },
+  commission_rules: {
+    primaryKey: "hotel_id",
+    insertable: ["hotel_id", "name", "comm", "rule", "note"],
+    updatable: ["name", "comm", "rule", "note"],
+  },
+  bus_fares: {
+    primaryKey: "id",
+    insertable: ["id", "company", "region", "label", "fare"],
+    updatable: ["company", "region", "label", "fare"],
+  },
+  sources: {
+    primaryKey: "id",
+    insertable: ["id", "name", "url"],
+    updatable: ["name", "url"],
+  },
+};
+
+const DATA_PAGE_SIZE = 1000;
+const DATA_MAX_PAGES = 20;
+
+function supabaseRestHeaders(env, token, extra) {
+  return Object.assign({
+    apikey: env.SUPABASE_PUBLISHABLE_KEY,
+    Authorization: "Bearer " + token,
+  }, extra || {});
+}
+
+async function fetchAllDataRows(env, token, table) {
+  const config = DATA_TABLES[table];
+  const base = String(env.SUPABASE_URL).replace(/\/+$/, "");
+  const rows = [];
+
+  for (let page = 0; page < DATA_MAX_PAGES; page++) {
+    const start = page * DATA_PAGE_SIZE;
+    const end = start + DATA_PAGE_SIZE - 1;
+    const target = new URL(base + "/rest/v1/" + table);
+    target.searchParams.set("select", "*");
+    target.searchParams.set("order", config.primaryKey + ".asc");
+
+    let response;
+    try {
+      response = await fetch(target.toString(), {
+        method: "GET",
+        headers: supabaseRestHeaders(env, token, {
+          "Range-Unit": "items",
+          "Range": start + "-" + end,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      return { ok: false, status: 502, error: "تعذر تحميل جدول " + table + " من Supabase." };
+    }
+
+    if (!response.ok) {
+      return { ok: false, status: response.status >= 400 ? response.status : 502, error: "تعذر قراءة جدول " + table + " من Supabase." };
+    }
+
+    let batch;
+    try { batch = await response.json(); } catch { batch = null; }
+    if (!Array.isArray(batch)) return { ok: false, status: 502, error: "وصلت بيانات غير متوقعة من جدول " + table + "." };
+    rows.push.apply(rows, batch);
+
+    if (batch.length < DATA_PAGE_SIZE) return { ok: true, rows: rows };
+  }
+
+  return { ok: false, status: 413, error: "جدول " + table + " أكبر من الحد المسموح للتحميل في طلب واحد." };
+}
+
+function validateDataPayload(table, body, action) {
+  const config = DATA_TABLES[table];
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "بيانات الحفظ يجب أن تكون سجلًا واحدًا." };
+  const allowed = action === "insert" ? config.insertable : config.updatable;
+  const keys = Object.keys(body);
+  if (!keys.length) return { error: "لا توجد بيانات لحفظها." };
+  const unknown = keys.filter(function (key) { return allowed.indexOf(key) < 0; });
+  if (unknown.length) return { error: "حقول غير مسموح بتعديلها: " + unknown.join(", ") + "." };
+  return { value: body };
+}
+
+async function handleDataRead(request, env, member, origin, table) {
+  const token = getBearer(request);
+  const headers = corsHeaders(origin);
+
+  if (table === "snapshot") {
+    const names = Object.keys(DATA_TABLES);
+    const results = await Promise.all(names.map(function (name) {
+      return fetchAllDataRows(env, token, name);
+    }));
+    const tables = {};
+    for (let i = 0; i < names.length; i++) {
+      if (!results[i].ok) return json({ error: results[i].error, table: names[i] }, results[i].status, headers);
+      tables[names[i]] = results[i].rows;
+    }
+    return json({ role: member.role, fetchedAt: new Date().toISOString(), tables: tables }, 200, headers);
+  }
+
+  const result = await fetchAllDataRows(env, token, table);
+  if (!result.ok) return json({ error: result.error }, result.status, headers);
+  return json({ role: member.role, table: table, rows: result.rows }, 200, headers);
+}
+
+async function handleDataWrite(request, env, member, origin, table, rowKey) {
+  const headers = corsHeaders(origin);
+  if (member.role !== "admin") return json({ error: "التعديل والحذف متاحان للأدمن فقط." }, 403, headers);
+
+  const config = DATA_TABLES[table];
+  const method = request.method;
+  let action, body = null;
+  if (method === "POST" && rowKey === null) {
+    action = "insert";
+    const parsed = await readBody(request);
+    if (parsed.error) return json({ error: parsed.error }, 400, headers);
+    const validated = validateDataPayload(table, parsed.value, action);
+    if (validated.error) return json({ error: validated.error }, 400, headers);
+    body = validated.value;
+  } else if (method === "PATCH" && rowKey !== null) {
+    action = "update";
+    const parsed = await readBody(request);
+    if (parsed.error) return json({ error: parsed.error }, 400, headers);
+    const validated = validateDataPayload(table, parsed.value, action);
+    if (validated.error) return json({ error: validated.error }, 400, headers);
+    body = validated.value;
+  } else if (method === "DELETE" && rowKey !== null) {
+    action = "delete";
+  } else {
+    return json({ error: "مسار أو طريقة طلب البيانات غير صحيحة." }, 405, headers);
+  }
+
+  if (rowKey !== null && !/^\d+$/.test(rowKey)) return json({ error: "معرّف السجل غير صالح." }, 400, headers);
+
+  const base = String(env.SUPABASE_URL).replace(/\/+$/, "");
+  const target = new URL(base + "/rest/v1/" + table);
+  if (rowKey !== null) target.searchParams.set(config.primaryKey, "eq." + rowKey);
+
+  let upstream;
+  try {
+    upstream = await fetch(target.toString(), {
+      method: method,
+      headers: supabaseRestHeaders(env, getBearer(request), {
+        "content-type": "application/json",
+        "prefer": "return=representation",
+      }),
+      body: body === null ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    return json({ error: "تعذر تنفيذ عملية الحفظ على Supabase." }, 502, headers);
+  }
+
+  if (!upstream.ok) {
+    let code = null;
+    try {
+      const detail = await upstream.json();
+      code = detail && typeof detail.code === "string" ? detail.code : null;
+    } catch {}
+    return json({ error: "رفضت قاعدة البيانات عملية " + action + ".", code: code }, upstream.status, headers);
+  }
+
+  let rows = [];
+  try {
+    const responseText = await upstream.text();
+    rows = responseText ? JSON.parse(responseText) : [];
+  } catch {
+    return json({ error: "تم تنفيذ الطلب لكن تعذرت قراءة نتيجة الحفظ." }, 502, headers);
+  }
+  return json({ ok: true, action: action, table: table, rows: rows }, upstream.status === 204 ? 200 : upstream.status, headers);
+}
+
 async function handleApi(request, env, origin) {
   const url = new URL(request.url);
   const headers = corsHeaders(origin);
@@ -225,11 +410,25 @@ async function handleApi(request, env, origin) {
     }, 200, headers);
   }
 
-  if (request.method !== "GET" && request.method !== "POST") return json({ error: "الطريقة غير مدعومة." }, 405, headers);
+  if (!["GET", "POST", "PATCH", "DELETE"].includes(request.method)) return json({ error: "الطريقة غير مدعومة." }, 405, headers);
   const member = await verifyMember(request, env);
   if (!member.ok) return json({ error: member.error }, member.status, headers);
 
   if (request.method === "GET" && url.pathname === "/api/me") return json({ authenticated: true, role: member.role }, 200, headers);
+
+  if (request.method === "GET" && url.pathname === "/api/data/snapshot") {
+    return handleDataRead(request, env, member, origin, "snapshot");
+  }
+
+  const dataMatch = url.pathname.match(/^\/api\/data\/([a-z_]+)(?:\/([0-9]+))?$/);
+  if (dataMatch) {
+    const table = dataMatch[1];
+    const rowKey = typeof dataMatch[2] === "string" ? dataMatch[2] : null;
+    if (!Object.prototype.hasOwnProperty.call(DATA_TABLES, table)) return json({ error: "جدول البيانات غير مسموح به." }, 404, headers);
+    if (request.method === "GET" && rowKey === null) return handleDataRead(request, env, member, origin, table);
+    return handleDataWrite(request, env, member, origin, table, rowKey);
+  }
+
   if (request.method === "POST" && url.pathname === "/api/ai/chat") {
     if (env.AI_ENABLED !== "true") return json({ error: "مساعد Halla غير مفعّل على الخادم بعد." }, 503, headers);
     const limited = await rateLimit(env, member.userId);
