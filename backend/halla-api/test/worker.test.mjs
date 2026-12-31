@@ -269,3 +269,23 @@ test("admin writes reject unknown tables and columns before calling Supabase", a
     assert.equal(writes, 0);
   });
 });
+
+
+test("admin cannot delete a hotel master row because hotel IDs are array indexes in Halla", async () => {
+  let deletes = 0;
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "user-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([{ user_id: "user-1" }]);
+    if (url.pathname.endsWith("/staff")) return Response.json([]);
+    if (init.method === "DELETE") deletes++;
+    return Response.json([]);
+  }, async () => {
+    const response = await worker.fetch(req("/api/data/hotels/212", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer valid-session-token" },
+    }), envBase);
+    assert.equal(response.status, 409);
+    assert.equal(deletes, 0);
+  });
+});
