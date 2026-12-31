@@ -164,3 +164,108 @@ test("rejects malformed and oversized conversations", async () => {
     assert.equal(response.status, 400);
   });
 });
+
+
+test("authenticated admin can read a paginated Supabase data snapshot", async () => {
+  const ranges = [];
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "user-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([{ user_id: "user-1" }]);
+    if (url.pathname.endsWith("/staff")) return Response.json([]);
+    const table = url.pathname.split("/").pop();
+    const headers = new Headers(init.headers || {});
+    assert.equal(headers.get("Authorization"), "Bearer valid-session-token");
+    if (table === "prices") {
+      const range = headers.get("Range");
+      ranges.push(range);
+      if (range === "0-999") return Response.json(Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 })));
+      if (range === "1000-1999") return Response.json([{ id: 1001 }]);
+    }
+    if (table === "hotels") return Response.json([{ id: 1, name: "Hotel A", rooms: ["Standard"] }]);
+    return Response.json([]);
+  }, async () => {
+    const response = await worker.fetch(req("/api/data/snapshot", {
+      headers: { Authorization: "Bearer valid-session-token" },
+    }), envBase);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.role, "admin");
+    assert.equal(body.tables.hotels.length, 1);
+    assert.equal(body.tables.prices.length, 1001);
+    assert.deepEqual(ranges, ["0-999", "1000-1999"]);
+  });
+});
+
+test("staff cannot write application data", async () => {
+  let writeCalls = 0;
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "staff-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([]);
+    if (url.pathname.endsWith("/staff")) return Response.json([{ user_id: "staff-1", active: true }]);
+    if (["POST", "PATCH", "DELETE"].includes(init.method)) writeCalls++;
+    return Response.json([]);
+  }, async () => {
+    const response = await worker.fetch(req("/api/data/hotels", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { name: "Should not insert" },
+    }), envBase);
+    assert.equal(response.status, 403);
+    assert.equal(writeCalls, 0);
+  });
+});
+
+test("admin can insert a whitelisted hotel row using the user's Supabase token", async () => {
+  let observed = null;
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "user-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([{ user_id: "user-1" }]);
+    if (url.pathname.endsWith("/staff")) return Response.json([]);
+    if (url.pathname.endsWith("/rest/v1/hotels")) {
+      observed = { method: init.method, headers: new Headers(init.headers), body: JSON.parse(init.body) };
+      return Response.json([{ id: 212, name: "New Hotel" }], { status: 201 });
+    }
+    throw new Error("Unexpected request: " + url);
+  }, async () => {
+    const response = await worker.fetch(req("/api/data/hotels", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { id: 212, name: "New Hotel", rooms: ["Standard"] },
+    }), envBase);
+    assert.equal(response.status, 201);
+    assert.equal(observed.method, "POST");
+    assert.equal(observed.headers.get("Authorization"), "Bearer valid-session-token");
+    assert.equal(observed.headers.get("Prefer"), "return=representation");
+    assert.equal(observed.body.name, "New Hotel");
+    assert.equal((await response.json()).rows[0].id, 212);
+  });
+});
+
+test("admin writes reject unknown tables and columns before calling Supabase", async () => {
+  let writes = 0;
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "user-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([{ user_id: "user-1" }]);
+    if (url.pathname.endsWith("/staff")) return Response.json([]);
+    if (["POST", "PATCH", "DELETE"].includes(init.method)) writes++;
+    return Response.json([]);
+  }, async () => {
+    const badTable = await worker.fetch(req("/api/data/private_company_code", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { id: 1 },
+    }), envBase);
+    assert.equal(badTable.status, 404);
+    const badField = await worker.fetch(req("/api/data/hotels", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { name: "Hotel", service_role: "must-not-pass" },
+    }), envBase);
+    assert.equal(badField.status, 400);
+    assert.equal(writes, 0);
+  });
+});
