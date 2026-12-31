@@ -67,3 +67,17 @@ npm test
 - Supabase project: `halla-concierge`، المرجع `mvwuvxmneusphifrdrnc`.
 - الجداول: `hotels`, `prices`, `hotel_adjust`, `commission_rules`, `bus_fares`, `sources`, `admins`, `staff`.
 - هذا Worker لا يغيّر هذه الجداول.
+
+
+## حالة النشر في Cloudflare
+
+- Worker المستقل: `halla-api`.
+- مستودع GitHub: `mmoamenahmed057-png/halla-app`.
+- فرع الإنتاج في Workers Builds: `feature/halla-api-backend`.
+- Root directory: `backend/halla-api`.
+- Build command: `npm test`.
+- Deploy command: `npx wrangler deploy`.
+- `AI_ENABLED=false` حتى اكتمال إعداد الأسرار ودمج المصادقة في الواجهة.
+- `AI_RATE_LIMITER` يستخدم namespace ID نصيًا موجبًا `7429802631` مع حد 20 طلبًا لكل 60 ثانية لكل Cloudflare location. يجب أن يظل هذا المعرّف فريدًا داخل الحساب.
+
+تغيير فرع الإنتاج تم بعد إنشاء Worker؛ لذلك يحتاج الفرع إلى commit جديد حتى يبدأ أول Build من الكود الموجود فيه. لا تعتمد على أي Deployment من Dashboard Template كنسخة Backend.
