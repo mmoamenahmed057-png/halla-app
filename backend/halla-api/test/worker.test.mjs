@@ -289,3 +289,73 @@ test("admin cannot delete a hotel master row because hotel IDs are array indexes
     assert.equal(deletes, 0);
   });
 });
+
+
+test("admin can bulk insert whitelisted price rows with one Supabase write", async () => {
+  let observed = null;
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "user-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([{ user_id: "user-1" }]);
+    if (url.pathname.endsWith("/staff")) return Response.json([]);
+    if (url.pathname.endsWith("/rest/v1/prices")) {
+      observed = { method: init.method, headers: new Headers(init.headers), body: JSON.parse(init.body) };
+      return Response.json(observed.body.map((row, i) => ({ id: 3970 + i, ...row })), { status: 201 });
+    }
+    throw new Error("Unexpected request: " + url);
+  }, async () => {
+    const response = await worker.fetch(req("/api/data/bulk/prices", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { rows: [
+        { hotel_id: 212, room_idx: 0, date_from: "2027-01-01", date_to: "2027-01-01", sgl: 100, dbl: 100, tpl: 100, is_first: true, meal: "كروز" },
+        { hotel_id: 212, room_idx: 1, date_from: "2027-01-04", date_to: "2027-01-04", sgl: 200, dbl: 200, tpl: 200, is_first: false, meal: "كروز" }
+      ] },
+    }), envBase);
+    assert.equal(response.status, 201);
+    assert.equal(observed.method, "POST");
+    assert.equal(observed.body.length, 2);
+    assert.equal(observed.headers.get("Authorization"), "Bearer valid-session-token");
+    assert.equal((await response.json()).count, 2);
+  });
+});
+
+test("staff cannot bulk write data", async () => {
+  let writes = 0;
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "staff-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([]);
+    if (url.pathname.endsWith("/staff")) return Response.json([{ user_id: "staff-1", active: true }]);
+    if (init.method === "POST") writes++;
+    return Response.json([]);
+  }, async () => {
+    const response = await worker.fetch(req("/api/data/bulk/prices", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { rows: [{ hotel_id: 212, room_idx: 0, date_from: "2027-01-01", date_to: "2027-01-01", meal: "كروز" }] },
+    }), envBase);
+    assert.equal(response.status, 403);
+    assert.equal(writes, 0);
+  });
+});
+
+test("bulk writes reject rows with unknown columns before calling Supabase", async () => {
+  let writes = 0;
+  await mockFetch(async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/auth/v1/user")) return Response.json({ id: "user-1" });
+    if (url.pathname.endsWith("/admins")) return Response.json([{ user_id: "user-1" }]);
+    if (url.pathname.endsWith("/staff")) return Response.json([]);
+    if (init.method === "POST") writes++;
+    return Response.json([]);
+  }, async () => {
+    const response = await worker.fetch(req("/api/data/bulk/prices", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { rows: [{ hotel_id: 212, room_idx: 0, date_from: "2027-01-01", date_to: "2027-01-01", meal: "كروز", service_role: "nope" }] },
+    }), envBase);
+    assert.equal(response.status, 400);
+    assert.equal(writes, 0);
+  });
+});
