@@ -7,7 +7,7 @@
   "observability": { "enabled": true },
   "vars": {
     "SUPABASE_URL": "https://mvwuvxmneusphifrdrnc.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "SET_IN_CLOUDFLARE_DASHBOARD",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_D0iCROZf8jSsMEgFBx0g0g_PkXX1mpc",
     "AI_ENABLED": "false",
     "GEMINI_MODEL": "gemini-3.8-flash",
     "OPENAI_MODEL": "gpt-6.2-sol",
