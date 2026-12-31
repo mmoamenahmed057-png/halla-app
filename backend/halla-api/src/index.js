@@ -305,6 +305,60 @@ function validateDataPayload(table, body, action) {
   return { value: body };
 }
 
+async function handleBulkDataWrite(request, env, member, origin, table) {
+  const headers = corsHeaders(origin);
+  if (member.role !== "admin") return json({ error: "المزامنة الجماعية متاحة للأدمن فقط." }, 403, headers);
+  if (request.method !== "POST") return json({ error: "طريقة الطلب غير مدعومة." }, 405, headers);
+
+  const parsed = await readBody(request);
+  if (parsed.error) return json({ error: parsed.error }, 400, headers);
+  const rows = parsed.value && parsed.value.rows;
+  if (!Array.isArray(rows) || rows.length < 1 || rows.length > 250) {
+    return json({ error: "عدد السجلات يجب أن يكون من 1 إلى 250." }, 400, headers);
+  }
+
+  const cleanRows = [];
+  for (let i = 0; i < rows.length; i++) {
+    const validated = validateDataPayload(table, rows[i], "insert");
+    if (validated.error) return json({ error: "السجل رقم " + (i + 1) + ": " + validated.error }, 400, headers);
+    cleanRows.push(validated.value);
+  }
+
+  const base = String(env.SUPABASE_URL).replace(/\\/+$/, "");
+  let upstream;
+  try {
+    upstream = await fetch(base + "/rest/v1/" + table, {
+      method: "POST",
+      headers: supabaseRestHeaders(env, getBearer(request), {
+        "content-type": "application/json",
+        "prefer": "return=representation",
+      }),
+      body: JSON.stringify(cleanRows),
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch {
+    return json({ error: "تعذر تنفيذ المزامنة الجماعية على Supabase." }, 502, headers);
+  }
+
+  if (!upstream.ok) {
+    let code = null;
+    try {
+      const detail = await upstream.json();
+      code = detail && typeof detail.code === "string" ? detail.code : null;
+    } catch {}
+    return json({ error: "رفضت قاعدة البيانات مزامنة السجلات.", code: code }, upstream.status, headers);
+  }
+
+  let saved = [];
+  try {
+    const responseText = await upstream.text();
+    saved = responseText ? JSON.parse(responseText) : [];
+  } catch {
+    return json({ error: "تم إرسال المزامنة لكن تعذرت قراءة نتيجة الحفظ." }, 502, headers);
+  }
+  return json({ ok: true, table: table, count: saved.length, rows: saved }, 201, headers);
+}
+
 async function handleDataRead(request, env, member, origin, table) {
   const token = getBearer(request);
   const headers = corsHeaders(origin);
@@ -416,6 +470,13 @@ async function handleApi(request, env, origin) {
   if (!member.ok) return json({ error: member.error }, member.status, headers);
 
   if (request.method === "GET" && url.pathname === "/api/me") return json({ authenticated: true, role: member.role }, 200, headers);
+
+  const bulkMatch = url.pathname.match(/^\\/api\\/data\\/bulk\\/([a-z_]+)$/);
+  if (request.method === "POST" && bulkMatch) {
+    const table = bulkMatch[1];
+    if (!Object.prototype.hasOwnProperty.call(DATA_TABLES, table)) return json({ error: "جدول المزامنة غير مسموح به." }, 404, headers);
+    return handleBulkDataWrite(request, env, member, origin, table);
+  }
 
   if (request.method === "GET" && url.pathname === "/api/data/snapshot") {
     return handleDataRead(request, env, member, origin, "snapshot");
