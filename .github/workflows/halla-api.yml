@@ -3,6 +3,7 @@ name: Halla API checks
 on:
   push:
     branches:
+      - main
       - feature/halla-api-backend
   pull_request:
     branches:
@@ -21,3 +22,20 @@ jobs:
           node-version: 20
       - run: npm test
       - run: node --check src/index.js
+      - name: Validate frontend inline JavaScript
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import vm from "node:vm";
+
+          const html = readFileSync("../../index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+            .filter(([, attributes]) => !/\\bsrc\\s*=/i.test(attributes) && !/\\btype\\s*=\\s*["']application\\/json/i.test(attributes));
+
+          if (scripts.length === 0) throw new Error("No inline JavaScript found.");
+          scripts.forEach((match, index) => {
+            const code = match[2].trim();
+            if (code) new vm.Script(code, { filename: `index.html:inline-${index + 1}` });
+          });
+          console.log(`Parsed ${scripts.length} inline JavaScript block(s).`);
+          NODE
