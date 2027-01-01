@@ -1,83 +1,70 @@
 # Halla API Backend
 
-Worker API مستقل لخدمة Halla. هذا المسار لا يغيّر مشروع Cloudflare Pages الحالي ولا ينشره تلقائيًا.
+دليل تشغيل وصيانة الـWorker الحالي. الخدمة منفصلة عن واجهة Pages، لكنها تستخدم نفس مشروع Supabase.
 
-## ما الذي يفعله؟
+## مكونات السلسلة
 
-- `GET /api/health`: يعرض حالة تهيئة المصادقة والمزودات ومحدد الاستخدام كقيم منطقية فقط؛ لا يعرض أسرارًا.
-- `GET /api/me`: يتحقق من جلسة Supabase Auth ويؤكد أن المستخدم أدمن أو موظف نشط.
-- `POST /api/ai/chat`: يستدعي Gemini أو OpenAI بعد التحقق من العضوية وتطبيق حد الاستخدام.
-- لا توجد عمليات كتابة إلى قاعدة بيانات Halla في هذه النسخة.
-- لا يوجد استخدام لـ`service_role` أو Supabase Secret Key.
-- `AI_ENABLED=false` افتراضيًا. لا تغيّره قبل اختبار Preview حي.
+- **واجهة الإنتاج:** [https://halla-app.pages.dev](https://halla-app.pages.dev) — مصدرها الحالي في المستودع هو `index.html` (Halla Premium V43.2).
+- **Supabase:** مشروع `halla-concierge` للمصادقة وقاعدة البيانات.
+- **Cloudflare Worker:** `halla-api` — هذا المجلد هو مصدر كود الـWorker.
+- **GitHub:** المستودع `mmoamenahmed057-png/halla-app`؛ فرع بناء الـWorker المحدد في إعداد Cloudflare هو `feature/halla-api-backend`.
 
-## نماذج الذكاء الاصطناعي
+الواجهة الحالية تستخدم Supabase Auth وترسل access token إلى الـWorker. ملاحظة PIN المحلي القديمة الخاصة بملفات ZIP المؤقتة لم تعد وصفًا صحيحًا للواجهة الحالية.
 
-- Gemini: `gemini-3.8-flash` عبر Gemini Developer API.
-- OpenAI اختياري: `gpt-6.2-sol` عبر Responses API.
+## وظائف الـWorker
 
-راجِع وثائق الموديلات قبل تغييرها؛ الإصدارات والمعرّفات قد تتغير. استخدام OpenAI API يحتاج مفتاحًا وفوترة API مستقلين عن اشتراك ChatGPT.
+- `GET /api/health`: حالة الخدمة وقيم منطقية لتهيئة المصادقة ومزودي الذكاء الاصطناعي ومحدد الاستخدام؛ لا يعرض الأسرار.
+- `GET /api/me`: يتحقق من جلسة Supabase ومن وجود عضوية Halla صالحة، ويرجع الدور فقط.
+- `GET /api/data/snapshot`: يقرأ لقطة الجداول المسموح بها بعد التحقق من العضوية.
+- `GET /api/data/:table`: قراءة جدول مسموح به.
+- `POST /api/data/:table`, `PATCH /api/data/:table/:id`, `DELETE /api/data/:table/:id`: عمليات كتابة محددة للأدمن فقط وبحقول مسموح بها. لا يمكن حذف سجل فندق مباشرةً.
+- `POST /api/data/bulk/:table`: إضافة جماعية محدودة للأدمن فقط.
+- `POST /api/ai/chat`: طلب Gemini أو OpenAI الاختياري بعد التحقق من العضوية وتطبيق محدد الاستخدام.
 
-## الإعداد
+جداول البيانات الأساسية التي تمر عبر مسارات API هي: `hotels`, `prices`, `hotel_adjust`, `commission_rules`, `bus_fares`, `sources`. جداول مرجع العمولات الإضافية تُقرأ من الواجهة مباشرةً عبر Supabase مع حماية RLS.
 
-الملف `wrangler.jsonc` داخل هذا المجلد يستخدم:
-- `SUPABASE_URL` لمشروع `halla-concierge`.
-- `SUPABASE_PUBLISHABLE_KEY` placeholder؛ استبدله بمفتاح Publishable في إعدادات Worker.
-- `AI_ENABLED=false` كقفل آمن.
-- `AI_RATE_LIMITER` بمعدل 20 طلبًا لكل 60 ثانية لكل مفتاح مستخدم ولكل موقع Cloudflare. حدود Cloudflare تقريبية وليست حدًا عالميًا صارمًا.
-- `namespace_id` قيمة موجبة فريدة على مستوى حساب Cloudflare؛ إذا كانت مستخدمة سابقًا فاختر قيمة أخرى قبل النشر.
+## نموذج الصلاحيات
 
-### الأسرار
+- **Admin:** قراءة البيانات وتعديلها عبر المسارات المسموح بها.
+- **Staff نشط:** قراءة البيانات فقط؛ عمليات الكتابة مرفوضة من الـWorker ومن RLS.
+- **مستخدم مسجل غير عضو:** مرفوض.
+- **طلب بلا جلسة:** مرفوض. مسارات البيانات والعضوية والذكاء الاصطناعي لا تعمل دون access token صالح.
+- لا يستخدم الـWorker مفتاح `service_role` أو Supabase Secret Key.
 
-من Cloudflare Worker Settings → Variables and Secrets → Add → Secret:
-- أضف `GEMINI_API_KEY` وانسخ القيمة مباشرة من Google AI Studio.
-- لا تحفظ المفتاح في GitHub أو الواجهة أو ملفات إعداد Wrangler.
-- لا تضع المفتاح في المحادثة.
-- `OPENAI_API_KEY` اختياري فقط عند إعداد حساب OpenAI Platform.
+عمليات RPC الخاصة بإنشاء الدعوات والانضمام وتعيين كود الشركة هي `SECURITY DEFINER`، لكنها تتحقق من هوية المستخدم وصلاحية الأدمن/رمز الدعوة داخل جسم الدالة. لا تُزل هذه الشروط أو تغيّر صلاحيات التنفيذ دون اختبار تدفق انضمام الموظف كاملًا.
 
-لا تفعّل `AI_ENABLED=true` إلا بعد إضافة السر، ومراجعة الإعدادات، وإتمام دمج Supabase Auth في الواجهة، ونجاح Preview.
+## إعدادات النشر والأسرار
 
-## الاختبارات المحلية
+ملف `wrangler.jsonc` يحتوي إعدادات افتراضية آمنة، ومنها `AI_ENABLED=false`. إعدادات البيئة في Cloudflare Production قد تتجاوز القيم الموجودة في الملف؛ فحص الصحة الحي في 2027-01-01 أظهر أن AI مفعّل وأن Gemini مضبوط، بينما OpenAI غير مضبوط. راجع متغيرات Production في Cloudflare قبل تغييرها، لأن استدعاءات Gemini قد تكون مدفوعة.
 
-يتطلب Node.js 20 أو أحدث:
+- `SUPABASE_URL`: رابط مشروع Halla.
+- `SUPABASE_PUBLISHABLE_KEY`: مفتاح Publishable، وليس مفتاحًا سريًا.
+- `GEMINI_API_KEY`: Secret في Cloudflare، لا يُحفظ في GitHub أو الواجهة.
+- `OPENAI_API_KEY`: اختياري ويحتاج إعداد فوترة API مستقلًا.
+- `AI_RATE_LIMITER`: الحد المضبوط في Wrangler هو 20 طلبًا لكل 60 ثانية لكل مفتاح مستخدم وموقع Cloudflare. هذا حد تقريبي موزّع بحسب موقع Cloudflare، وليس سقفًا عالميًا موحدًا.
+
+## الاختبارات
+
+يتطلب Node.js 20+:
 
 ```bash
 npm test
+node --check src/index.js
 ```
 
-الاختبارات تستعمل mock للخدمات الخارجية. نجاحها لا يعني أن Gemini API أو مصادقة Supabase الحية قد تم اختبارهُما.
+الاختبارات تستخدم mock لخدمات Supabase ومزود الذكاء الاصطناعي؛ نجاحها لا يثبت نجاح تسجيل دخول حقيقي أو إرسال طلب مدفوع إلى Gemini. GitHub Actions يشغّل اختبارات الـWorker ويفحص صياغة JavaScript المضمنة في `index.html` عند كل push إلى `main` أو فرع الـWorker، وعند Pull Request إلى `main`.
 
-## مهم قبل دمج الواجهة
+## سلامة الأسعار والمزامنة
 
-ملف `halla-app(7).zip` المؤقت يعتمد على PIN محلي في المتصفح ولا يرسل Supabase access token. لذلك لا يستطيع استدعاء `/api/me` أو `/api/ai/chat` قبل دمج Supabase Auth في ZIP أحدث. لا تفتح AI عبر الواجهة قبل هذا الدمج.
+- لا تفترض أن `prices.id` يساوي موضع الصف في `DB.prices`.
+- مطابقة الأسعار تعتمد على بيانات السعر والفندق والغرفة والفترة والوجبة، لا على رقم الصف.
+- اختلاف السعر لنفس الفترة يُعرض كتعارض للمراجعة؛ لا يتم استبدال السعر المخالف تلقائيًا.
+- لا تستخدم مزامنة إجبارية لتجاوز التعارضات.
+- تم الاحتفاظ بنسخة احتياطية خاصة لجدول الأسعار قبل إزالة السجلات المكررة المطابقة، مع جدول يربط المعرّفات القديمة بالنسخ المحتفظ بها. الجداول في مخطط `private` وليست مكشوفة عبر Data API.
 
-## خطة النشر
+## إعدادات يجب مراجعتها من لوحة التحكم
 
-1. أنشئ Worker منفصلًا باسم `halla-api` من هذا المجلد/الفرع.
-2. أدخل Supabase Publishable key في متغيرات Worker.
-3. أضف سر Gemini يدويًا في Cloudflare Secrets.
-4. تحقق من `GET /api/health`، مع بقاء AI مغلقًا.
-5. ادمج تسجيل الدخول في أحدث ZIP، ثم اختبر `GET /api/me` بحساب أدمن وموظف وحساب غير عضو.
-6. نفّذ استدعاء Gemini واحدًا في Preview مع حدود الاستخدام.
-7. لا تغيّر Pages Production أو تفعّل AI قبل اجتياز Preview ومراجعة المالك.
+- **Supabase Auth:** فحص Supabase أظهر أن حماية كلمات المرور المسربة غير مفعّلة، وأن تسجيل الدخول المجهول مفعّل كإعداد. لا توجد حسابات مجهولة في المشروع وقت الفحص. فعّل حماية كلمات المرور المسربة وراجع الحاجة إلى anonymous sign-ins من إعدادات Auth.
+- **Worker Production:** قارن `AI_ENABLED` الفعلي مع القيم الافتراضية في `wrangler.jsonc` قبل أي نشر أو تغيير تكلفة.
+- **Cloudflare Pages:** تحقق من آخر Deployment وcommit في لوحة Pages؛ تحديث GitHub وحده لا يثبت أن نسخة الإنتاج المنشورة اتحدثت.
 
-## مصدر الحقيقة الحالي
-
-- Pages project: `halla-app`، Direct Upload.
-- Supabase project: `halla-concierge`، المرجع `mvwuvxmneusphifrdrnc`.
-- الجداول: `hotels`, `prices`, `hotel_adjust`, `commission_rules`, `bus_fares`, `sources`, `admins`, `staff`.
-- هذا Worker لا يغيّر هذه الجداول.
-
-
-## حالة النشر في Cloudflare
-
-- Worker المستقل: `halla-api`.
-- مستودع GitHub: `mmoamenahmed057-png/halla-app`.
-- فرع الإنتاج في Workers Builds: `feature/halla-api-backend`.
-- Root directory: `backend/halla-api`.
-- Build command: `npm test`.
-- Deploy command: `npx wrangler deploy`.
-- `AI_ENABLED=false` حتى اكتمال إعداد الأسرار ودمج المصادقة في الواجهة.
-- `AI_RATE_LIMITER` يستخدم namespace ID نصيًا موجبًا `7429802631` مع حد 20 طلبًا لكل 60 ثانية لكل Cloudflare location. يجب أن يظل هذا المعرّف فريدًا داخل الحساب.
-
-تغيير فرع الإنتاج تم بعد إنشاء Worker؛ لذلك يحتاج الفرع إلى commit جديد حتى يبدأ أول Build من الكود الموجود فيه. لا تعتمد على أي Deployment من Dashboard Template كنسخة Backend.
