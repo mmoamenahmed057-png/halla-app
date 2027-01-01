@@ -2135,7 +2135,7 @@ footer {
 
 
 
-/* === Premium V42: true document-level mouse wheel + touch scrolling === */
+/* === Halla V43: true document-level mouse wheel + touch scrolling === */
 html {
   height: auto !important;
   min-height: 100%;
@@ -7164,7 +7164,7 @@ renderKidsAgesUI();
           <div class="dh-kpi"><div class="k-num">${r.unlistedRows.length}</div><div class="k-lbl">قواعد غير مربوطة</div></div>
         </div>
         <div style="padding:11px 13px;border-radius:12px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.42);margin-bottom:12px;font-size:0.76rem;line-height:1.65;color:#FDE68A;">
-          <strong>⚡ حالة القاعدة الحية (Premium V42 — ${r.totalHotels} فندق • ${r.totalPrices.toLocaleString()} سعر بيع رسمي — ${r.todayIso}):</strong><br>
+          <strong>⚡ حالة القاعدة الحية (Premium V43 — ${r.totalHotels} فندق • ${r.totalPrices.toLocaleString()} سعر بيع رسمي — ${r.todayIso}):</strong><br>
           • <strong>حالة الصلاحية اليوم (01/01/2027):</strong> <strong>8</strong> فنادق/عروض منتهية ≤ 31/12/2026، و<strong>4</strong> تنتهي خلال يناير 2027.<br>
           • <strong>جرد العقود المفحوصة:</strong> <code>169</code> عقد محلي/EGP/عروض • <code>82</code> أجنبي (GCC/EUR/USD) مفصول • <code>116</code> أخرى (صور/DOC).<br>
           • <strong>Lazib Inn (الفيوم — USD):</strong> مُضاف في قائمة <em>قواعد غير مربوطة</em> بأسعاره بالدولار فقط (<code>$170–$860</code>) بدون اختراع سعر صرف.<br>
@@ -9358,7 +9358,7 @@ renderLiveTransportStrip();
     if (diff) {
       const lines = [
         "قاعدة البيانات: " + plan.cloudHotelCount + " فندق / " + plan.cloudPriceCount.toLocaleString("en-US") + " سعر",
-        "نسخة التطبيق PremiumV42: " + plan.localHotelCount + " فندق / " + plan.localPriceCount.toLocaleString("en-US") + " سعر",
+        "نسخة التطبيق PremiumV43: " + plan.localHotelCount + " فندق / " + plan.localPriceCount.toLocaleString("en-US") + " سعر",
         "إضافات غير موجودة بالسحابة: " + plan.newHotels.length + " فندق / " + plan.newPrices.length + " صف سعر",
         "سجلات أسعار متطابقة بالفعل: " + plan.duplicatePrices.length,
         "اختلافات في سجلات قديمة: " + (plan.hotelConflicts.length + plan.priceConflicts.length) + " — محفوظة للمراجعة ولم يتم استبدالها",
@@ -9582,7 +9582,7 @@ renderLiveTransportStrip();
     const email = (el("hallaAuthEmail")?.value || "").trim();
     if (!email) { authMessage("اكتب بريد حساب الأدمن أولًا ثم اضغط استعادة كلمة المرور.", true); return; }
     if (!supabaseClient) { authMessage("مكتبة Supabase لم يتم تحميلها. أعد تحميل الصفحة بعد التأكد من الإنترنت.", true); return; }
-    if (!isHallaHostedOrigin()) { authMessage("لا تطلب رابط الاستعادة من ملف HTML محلي. افتح نسخة V42 على رابط HTTPS المعتمد أولًا؛ لأن رابط البريد يجب أن يعود لنفس النسخة الجديدة.", true); return; }
+    if (!isHallaHostedOrigin()) { authMessage("لا تطلب رابط الاستعادة من ملف HTML محلي. افتح نسخة V43 على رابط HTTPS المعتمد أولًا؛ لأن رابط البريد يجب أن يعود لنفس النسخة الجديدة.", true); return; }
     const button = el("btnForgotPassword");
     if (button) { button.disabled = true; button.textContent = "جاري إرسال الرابط..."; }
     try {
@@ -9656,7 +9656,7 @@ renderLiveTransportStrip();
       await fetchSnapshot(true);
       const verify = buildSyncPlan(window.hallaCloudSnapshot);
       if (!verify.newHotels.length && !verify.newPrices.length) {
-        safeToast("✓ تمت مزامنة إضافات PremiumV42 والتحقق منها.");
+        safeToast("✓ تمت مزامنة إضافات PremiumV43 والتحقق منها.");
       } else {
         safeToast("⚠️ تمت بعض الإضافات، لكن ما زالت هناك سجلات بانتظار المراجعة.");
       }
