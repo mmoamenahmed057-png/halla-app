@@ -1,0 +1,24 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "halla-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    "SUPABASE_URL": "https://mvwuvxmneusphifrdrnc.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_D0iCROZf8jSsMEgFBx0g0g_PkXX1mpc",
+    "AI_ENABLED": "false",
+    "GEMINI_MODEL": "gemini-3.8-flash",
+    "OPENAI_MODEL": "gpt-6.2-sol",
+    "ALLOWED_ORIGINS": "https://halla-app.pages.dev",
+    "ALLOW_LOCAL_DEV": "false"
+  },
+  "ratelimits": [
+    {
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "7429802631",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ]
+}
