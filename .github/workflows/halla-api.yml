@@ -29,8 +29,8 @@ jobs:
           import vm from "node:vm";
 
           const html = readFileSync("../../index.html", "utf8");
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-            .filter(([, attributes]) => !/\\bsrc\\s*=/i.test(attributes) && !/\\btype\\s*=\\s*["']application\\/json/i.test(attributes));
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter(([, attributes]) => !/\bsrc\s*=/i.test(attributes) && !/\btype\s*=\s*["']application\/json/i.test(attributes));
 
           if (scripts.length === 0) throw new Error("No inline JavaScript found.");
           scripts.forEach((match, index) => {
