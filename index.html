@@ -2858,10 +2858,10 @@ body {
           <span class="online-badge" id="onlineNetBadge">جاري الفحص...</span>
           <span id="onlineLastCheck" style="margin-right:8px;color:rgba(255,255,255,0.75);">آخر فحص: لم يتم بعد</span>
         </div>
-        <button type="button" class="btn btn-gold btn-sm" id="btnCheckAllOnline">↻ فحص الاتصال والروابط</button>
+        <button type="button" class="btn btn-gold btn-sm" id="btnCheckAllOnline">↻ فحص إمكانية الوصول</button>
       </div>
 
-      <div style="font-weight:700;color:#D4AF37;font-size:13.5px;margin:8px 0;">1) المصادر الأساسية المربوطة للمتابعة الدائمة</div>
+      <div style="font-size:11.5px;color:rgba(255,255,255,0.68);line-height:1.7;margin:8px 0 12px;">هذا فحص لإمكانية وصول المتصفح إلى المواقع فقط؛ لا يسحب الأسعار أو محتوى الصفحات ولا يؤكد صحة بياناتها. المواقع الخارجية قد تخفي حالة HTTP بسبب سياسة CORS.</div>\n      <div style="font-weight:700;color:#D4AF37;font-size:13.5px;margin:8px 0;">1) المصادر المرجعية الأساسية</div>
       <div id="onlineCoreList"></div>
 
       <div style="font-weight:700;color:#D4AF37;font-size:13.5px;margin:16px 0 6px;">2) روابط مواقع إضافية للمتابعة</div>
@@ -5328,11 +5328,16 @@ async function runOnlineProbeAll(isSilent) {
       if (typeof fetch === "function") {
         const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
-        await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
-        if (timer) clearTimeout(timer);
+        try {
+          const response = await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+          // Cross-origin no-cors responses are opaque: reachability only, not an HTTP health check.
+          if (response && response.type !== "opaque" && !response.ok) ok = false;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
       }
     } catch (err) { ok = false; }
-    const label = ok ? `✓ متصل • ${timeShort}` : `✕ تعذر الوصول (${timeShort})`;
+    const label = ok ? `✓ تم الوصول للمضيف • حالة HTTP غير متاحة (${timeShort})` : `✕ تعذر الوصول للمضيف (${timeShort})`;
     if (b) { b.className = ok ? "online-badge ok" : "online-badge warn"; b.textContent = label; }
     checkedMap[id] = { ok, label, at: timeShort };
     return ok;
@@ -5346,7 +5351,7 @@ async function runOnlineProbeAll(isSilent) {
   const m = document.getElementById("onlineModal");
   if (m && m.classList.contains("open")) renderOnlineModal();
   if (!isSilent && typeof showToast === "function") {
-    showToast(online ? "✓ تم فحص جميع الروابط والمراجع الأونلاين" : "أنت الآن أوفلاين — الأسعار المحلية تعمل بالكامل");
+    showToast(online ? "✓ انتهى فحص إمكانية الوصول للمراجع؛ لم يتم فحص محتوى الصفحات أو أسعارها" : "أنت الآن أوفلاين — الأسعار المحلية تعمل بالكامل");
   }
 }
 
