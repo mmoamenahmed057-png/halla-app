@@ -256,10 +256,15 @@ try {
       const rect = svg?.getBoundingClientRect();
       return { svg: !!svg, circle: !!circle, rays: !!rays, width: rect?.width || 0, height: rect?.height || 0,
         fill: circle?.getAttribute("fill") || "", stroke: rays?.getAttribute("stroke") || "",
+        filter: svg ? getComputedStyle(svg).filter : "", background: getComputedStyle(el).backgroundImage,
         buttonText: el.innerText, aria: el.getAttribute("aria-label") };
     });
     if (!sun.svg || !sun.circle || !sun.rays || sun.width < 20 || sun.height < 20) throw new Error("Sun SVG is missing, clipped or too small: " + JSON.stringify(sun));
-    if (!sun.fill || !sun.stroke) throw new Error("Sun icon has no explicit bright fill/stroke: " + JSON.stringify(sun));
+    if (sun.fill.toUpperCase() !== "#FFFDF0" || sun.stroke.toUpperCase() !== "#FFF4B8" ||
+        !sun.filter.includes("20px") || sun.width < 30 || sun.height < 30) {
+      throw new Error("Sun icon brightness/size styles are not applied: " + JSON.stringify(sun));
+    }
+    await page.screenshot({ path: "e2e/halla-sun-theme.png", fullPage: false });
     await button.click();
     await page.waitForFunction(() => document.body.classList.contains("halla59-dark"));
     if (initial) await button.click();
@@ -278,6 +283,9 @@ try {
     if (text.includes("لا توجد أسعار مسجلة")) throw new Error("Selected hotel has no embedded price rows");
     const dateRows = await body.locator("div[style*='border:1px solid']").count();
     if (dateRows < 1) throw new Error("No date/price rows rendered: " + text);
+    for (const expectedLabel of ["الغرفة:", "الليالي:", "الإشغال:", "إجمالي الإقامة"]) {
+      if (!text.includes(expectedLabel)) throw new Error("Cheapest-dates context is missing " + expectedLabel + ": " + text);
+    }
     if (elapsedMs > 2000) throw new Error("Cheapest-dates modal took " + elapsedMs + "ms to open and render");
     await page.keyboard.press("Escape");
   });
