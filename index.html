@@ -6552,18 +6552,29 @@ window.applyHotelToCalculator = function(hid, opts) {
   const hName = String(raw[0] || "");
   const hCorridor = String(raw[1] || "");
   const hRegion = String(raw[2] || "");
+  let addedToPackage = false;
 
-  if (o.mode) state.mode = o.mode;
-  if (!Array.isArray(state.stops) || state.stops.length === 0) {
-    state.stops = [{ region: hRegion, hId: id, rIdx: 0, nights: state.singleNights || 3 }];
+  if (o.appendToPackage) {
+    state.mode = "package";
+    if (!Array.isArray(state.stops)) state.stops = [];
+    const existing = state.stops.find(stop => Number(stop.hId) === id);
+    if (existing) return { id, name: hName, region: hRegion, corridor: hCorridor, alreadySelected: true, added: false };
+    if (state.stops.length >= MAX_STOPS) return false;
+    state.stops.push({ region: hRegion, hId: id, rIdx: 0, nights: Math.max(1, Number(o.nights) || 1) });
+    addedToPackage = true;
   } else {
-    state.stops[0].hId = id;
-    state.stops[0].region = hRegion;
-    state.stops[0].rIdx = 0;
-    delete state.stops[0].boardKey;
-    delete state.stops[0].hotelId;
-    delete state.stops[0].roomIdx;
-    if (o.nights && o.nights > 0) state.stops[0].nights = Number(o.nights);
+    if (o.mode) state.mode = o.mode;
+    if (!Array.isArray(state.stops) || state.stops.length === 0) {
+      state.stops = [{ region: hRegion, hId: id, rIdx: 0, nights: state.singleNights || 3 }];
+    } else {
+      state.stops[0].hId = id;
+      state.stops[0].region = hRegion;
+      state.stops[0].rIdx = 0;
+      delete state.stops[0].boardKey;
+      delete state.stops[0].hotelId;
+      delete state.stops[0].roomIdx;
+      if (o.nights && o.nights > 0) state.stops[0].nights = Number(o.nights);
+    }
   }
 
   if (o.setCorridor && hCorridor) {
@@ -6590,7 +6601,7 @@ window.applyHotelToCalculator = function(hid, opts) {
   }
 
   if (typeof renderAll === "function") renderAll();
-  return { id, name: hName, region: hRegion, corridor: hCorridor };
+  return { id, name: hName, region: hRegion, corridor: hCorridor, added: addedToPackage };
 };
 
 window.applyCompletePackage = function(hid, tripIdsCsv) {
@@ -8407,6 +8418,44 @@ document.addEventListener("change", function(e) {
     return String(b || "—");
   }
 
+  function detectCity(q) {
+    const text = normalizeHallaSearchText(q);
+    const cities = getDestinationCitiesForCorridor(state.corridor);
+    const aliases = {
+      "شرم الشيخ": ["شرم", "sharm"],
+      "دهب": ["dahab"],
+      "نويبع": ["نويبع", "nweiba", "nuweiba"],
+      "طابا": ["taba"],
+      "الغردقة": ["غردقة", "hurghada"],
+      "مكادي باي": ["مكادي", "makadi"],
+      "سوما باي": ["سوما", "soma bay"],
+      "سهل حشيش": ["سهل حشيش", "sahl hasheesh"],
+      "الجونة": ["جونة", "gouna", "el gouna"],
+      "مرسى علم": ["مرسى علم", "marsa alam"],
+      "بورت غالب": ["بورت غالب", "port ghalib"],
+      "القصير": ["القصير", "quseir"],
+      "العين السخنة": ["العين السخنة", "سخنة", "sokhna"],
+      "رأس سدر": ["راس سدر", "رأس سدر", "ras sedr"],
+      "الأقصر": ["الأقصر", "luxor"],
+      "أسوان": ["اسوان", "aswan"],
+      "سيوة": ["سيوة", "siwa"],
+      "الأقصر وأسوان": ["نايل كروز", "nile cruise"],
+      "الإسكندرية": ["اسكندرية", "alexandria"],
+      "العلمين": ["العلمين", "alamein"],
+      "مرسى مطروح": ["مطروح", "matrouh"],
+      "القاهرة": ["القاهرة", "cairo"],
+      "الفيوم": ["الفيوم", "fayoum"],
+      "بورسعيد": ["بورسعيد", "port said"]
+    };
+    for (const city of cities) {
+      const key = normalizeHallaSearchText(city);
+      if (key && text.includes(key)) return city;
+      const list = aliases[city] || [];
+      if (list.some(alias => text.includes(normalizeHallaSearchText(alias)))) return city;
+    }
+    return "";
+  }
+
   function detectRegion(q) {
     const map = [
       [["شرم", "sharm", "نبق", "نعمة", "هضبة", "سوهو"], "شرم الشيخ"],
@@ -8537,8 +8586,11 @@ document.addEventListener("change", function(e) {
     const c = getCtx();
     const bTxt = c.budget > 0 ? `ميزانية: ${fmt(c.budget)} ج.م` : "بدون سقف ميزانية";
     const hTxt = c.curHotel ? `الحالي: ${c.curHotel[0]}` : "بدون فندق";
+    const lineTxt = state.corridor === "ALL" ? "كل الخطوط" : state.corridor.replace("خط ", "");
+    const cityTxt = state.filterCity === "ALL" ? "كل مدن الخط" : state.filterCity;
     bar.innerHTML =
       `<span class="ai-ctx-pill">🧠 سياقك الحي:</span>` +
+      `<span class="ai-ctx-pill">${escAi(lineTxt)} • ${escAi(cityTxt)}</span>` +
       `<span class="ai-ctx-pill">${escAi(hTxt)}</span>` +
       `<span class="ai-ctx-pill">${c.nights} ليالٍ • ${c.adults} بالغ${c.kids ? " + " + c.kids + " طفل" : ""}</span>` +
       `<span class="ai-ctx-pill">${c.rooms} غرفة</span>` +
@@ -8593,7 +8645,7 @@ document.addEventListener("change", function(e) {
       </div>
       <div>
         <strong>${escAi(h.name)} <span style="color:#FDE68A;font-size:0.74rem;">${h.stars ? h.stars + "★" : ""}</span></strong>
-        <div class="ai-rec-sub">${escAi(h.region)} • ${escAi(boardShortAr(h.board))} • ليلة DBL: <strong>${fmt(h.nightly)} ج.م</strong> • إجمالي ≈ <strong>${fmt(stayEst)} ج.م</strong>${escAi(trTxt)}</div>
+        <div class="ai-rec-sub">${escAi(h.city || h.region)} • ${escAi(boardShortAr(h.board))} • ليلة DBL: <strong>${fmt(h.nightly)} ج.م</strong> • إجمالي ≈ <strong>${fmt(stayEst)} ج.م</strong>${escAi(trTxt)}</div>
         ${whyText ? `<div class="ai-why-line">💡 ${escAi(whyText)}</div>` : ""}
         ${pct > 0 ? `<div class="ai-fit-bar"><div class="ai-fit-fill" style="width:${pct}%"></div></div><div class="ai-rec-sub" style="margin-top:2px;">نسبة ملاءمة الميزانية: <strong>${pct}%</strong></div>` : ""}
       </div>
@@ -8623,11 +8675,13 @@ document.addEventListener("change", function(e) {
     const ctx = getCtx();
     const extras = (typeof DB !== "undefined" && DB.extras) ? DB.extras : {};
     const regQ = detectRegion(q);
+    const cityQ = detectCity(q);
     const budgetQ = detectBudget(q);
     const nightsQ = detectNights(q);
     const nights = nightsQ || ctx.nights;
     const targetBudget = budgetQ || ctx.budget;
-    const reg = regQ || (ctx.curHotel && !q.includes("كل") && !q.includes("مصر") ? String(ctx.curHotel[2] || "") : "");
+    const reg = regQ || (state.filterCity !== "ALL" ? (HOTEL_MAP.find(h => h.city === state.filterCity)?.region || "") : (ctx.curHotel && !q.includes("كل") && !q.includes("مصر") ? String(ctx.curHotel[2] || "") : ""));
+    const selectedCity = cityQ || (state.filterCity !== "ALL" ? state.filterCity : "");
 
     // 1. Compare Transport (Go Bus vs WE Bus vs Private Car)
     if (q.includes("نقل") || ((q.includes("جو باص") || q.includes("go bus")) && (q.includes("وي باص") || q.includes("we bus")))) {
@@ -8659,6 +8713,7 @@ document.addEventListener("change", function(e) {
         idx,
         name: String(h[0] || ""),
         region: String(h[2] || ""),
+        city: HOTEL_MAP[idx] ? HOTEL_MAP[idx].city : String(h[2] || ""),
         stars: Number(h[3] || 0),
         board: String(h[4] || ""),
         pol: String(h[6] || ""),
@@ -8667,7 +8722,9 @@ document.addEventListener("change", function(e) {
       };
     }).filter(x => x.nightly > 0 && (!state.validOnly || (typeof window.isHotelValidOnDate !== "function" || window.isHotelValidOnDate(x.idx, state.startDate))));
 
-    if (reg) {
+    if (selectedCity) {
+      pool = pool.filter(x => x.city === selectedCity);
+    } else if (reg) {
       const rf = pool.filter(x => x.region === reg);
       if (rf.length >= 2) pool = rf;
     }
@@ -8696,6 +8753,7 @@ document.addEventListener("change", function(e) {
     if (q.includes("ترقية") || q.includes("الحالي") || q.includes("أعلى من") || q.includes("اعلى من")) {
       const cur = ctx.curHotel ? {
         idx: ctx.curIdx, name: String(ctx.curHotel[0] || ""), region: String(ctx.curHotel[2] || ""),
+        city: HOTEL_MAP[ctx.curIdx] ? HOTEL_MAP[ctx.curIdx].city : String(ctx.curHotel[2] || ""),
         stars: Number(ctx.curHotel[3] || 0), board: String(ctx.curHotel[4] || ""), pol: String(ctx.curHotel[6] || ""),
         nightly: ctx.curNightly, stayEst: ctx.curEst
       } : null;
