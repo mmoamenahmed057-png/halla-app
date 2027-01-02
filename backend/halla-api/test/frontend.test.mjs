@@ -12,8 +12,8 @@ test("frontend remains on Halla V59 without a version bump", () => {
 });
 
 test("all inline JavaScript blocks parse", () => {
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-    .filter(([, attributes]) => !/\\bsrc\\s*=/.test(attributes) && !/\\btype\\s*=\\s*["']application\\/json/i.test(attributes));
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+    .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes) && !/\btype\s*=\s*["']application\/json/i.test(attributes));
   assert.ok(scripts.length >= 10, "expected the existing inline application scripts");
   for (const [index, match] of scripts.entries()) {
     const code = match[2].trim();
@@ -22,13 +22,13 @@ test("all inline JavaScript blocks parse", () => {
 });
 
 test("search and budget inputs use the coalescing render scheduler", () => {
-  assert.match(html, /function scheduleHallaRender\\(\\)[\\s\\S]{0,700}\\}, 100\\);/);
-  assert.match(html, /getElementById\\("inpBudget"\\)\\.addEventListener\\("input", e => \\{[^}]*scheduleHallaRender\\(\\);/);
-  assert.match(html, /getElementById\\("inpSearch"\\)\\.addEventListener\\("input", e => \\{[\\s\\S]{0,260}?scheduleHallaRender\\(\\);/);
+  assert.match(html, /function scheduleHallaRender\(\)[\s\S]{0,700}\}, 100\);/);
+  assert.match(html, /getElementById\("inpBudget"\)\.addEventListener\("input", e => \{[^}]*scheduleHallaRender\(\);/);
+  assert.match(html, /getElementById\("inpSearch"\)\.addEventListener\("input", e => \{[\s\S]{0,260}?scheduleHallaRender\(\);/);
 });
 
 test("render scheduler collapses rapid updates into one render", () => {
-  const match = html.match(/let hallaRenderTimer = 0;[\\s\\S]*?function scheduleHallaRender\\(\\) \\{[\\s\\S]*?\\n\\}/);
+  const match = html.match(/let hallaRenderTimer = 0;[\s\S]*?function scheduleHallaRender\(\) \{[\s\S]*?\n\}/);
   assert.ok(match, "scheduler source should exist");
   let nextId = 0;
   const timers = new Map();
@@ -39,7 +39,7 @@ test("render scheduler collapses rapid updates into one render", () => {
     renderAll() { renders++; },
     console: { error() {} }
   };
-  vm.runInNewContext(match[0] + "\\nscheduleHallaRender(); scheduleHallaRender();", sandbox);
+  vm.runInNewContext(match[0] + "\nscheduleHallaRender(); scheduleHallaRender();", sandbox);
   assert.equal(timers.size, 1);
   const [timer] = [...timers.values()];
   assert.equal(timer.delay, 100);
@@ -49,23 +49,23 @@ test("render scheduler collapses rapid updates into one render", () => {
 
 test("AI requests reject concurrent submissions and always release the lock", () => {
   assert.match(html, /var externalAiRequestPending = false;/);
-  assert.match(html, /if\\(externalAiRequestPending\\) return \\{ok:false,error:/);
-  assert.match(html, /finally \\{[\\s\\S]{0,100}externalAiRequestPending = false;/);
-  assert.match(html, /let result;[\\s\\S]{0,500}catch \\(error\\)[\\s\\S]{0,180}result = \\{ ok: false/);
+  assert.match(html, /if\(externalAiRequestPending\) return \{ok:false,error:/);
+  assert.match(html, /finally \{[\s\S]{0,100}externalAiRequestPending = false;/);
+  assert.match(html, /let result;[\s\S]{0,500}catch \(error\)[\s\S]{0,180}result = \{ ok: false/);
 });
 
 test("background animation pauses while hidden and resumes when visible", () => {
-  assert.match(html, /function draw\\(\\) \\{[\\s\\S]{0,220}if \\(document\\.hidden\\) return;/);
-  assert.match(html, /addEventListener\\("visibilitychange", function\\(\\)\\{[\\s\\S]{0,120}requestAnimationFrame\\(draw\\)/);
-  assert.match(html, /setInterval\\(function\\(\\)\\{ if \\(!document\\.hidden\\) renderBtn\\(\\); \\}, 1000\\)/);
+  assert.match(html, /function draw\(\) \{[\s\S]{0,220}if \(document\.hidden\) return;/);
+  assert.match(html, /addEventListener\("visibilitychange", function\(\)\{[\s\S]{0,120}requestAnimationFrame\(draw\)/);
+  assert.match(html, /setInterval\(function\(\)\{ if \(!document\.hidden\) renderBtn\(\); \}, 1000\)/);
 });
 
 test("existing authentication and cloud sync guards remain present", () => {
-  assert.match(html, /if \\(syncBusy\\) return;/);
-  assert.match(html, /if \\(snapshotBusy\\) return window\\.hallaCloudSnapshot;/);
-  assert.match(html, /button\\.disabled = true/);
-  assert.match(html, /addEventListener\\("unhandledrejection"/);
-  assert.match(html, /addEventListener\\("error"/);
+  assert.match(html, /if \(syncBusy\) return;/);
+  assert.match(html, /if \(snapshotBusy\) return window\.hallaCloudSnapshot;/);
+  assert.match(html, /button\.disabled = true/);
+  assert.match(html, /addEventListener\("unhandledrejection"/);
+  assert.match(html, /addEventListener\("error"/);
 });
 
 test("frontend source stays within the 1.1 MB maintenance budget", () => {
