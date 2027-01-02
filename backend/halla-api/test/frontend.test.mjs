@@ -111,6 +111,28 @@ test("hotel city mapping separates the combined destination regions", () => {
   assert.equal(sandbox.resolve("Creek El Gouna", "سهل حشيش والجونة"), "الجونة");
 });
 
+test("city detection handles overlapping names and multi-city requests safely", () => {
+  const normalizer = html.match(/function normalizeHallaSearchText\(value\) \{[\s\S]*?\n\}/);
+  const detector = html.match(/function detectCity\(q\) \{[\s\S]*?\n  \}/);
+  assert.ok(normalizer && detector, "city search helpers should exist");
+  const sandbox = {
+    state: { corridor: "خط شرم الشيخ وجنوب سيناء" },
+    getDestinationCitiesForCorridor(line) {
+      if (line === "خط شرم الشيخ وجنوب سيناء") return ["شرم الشيخ", "دهب", "نويبع", "طابا"];
+      if (line === "خط الغردقة والبحر الأحمر") return ["الغردقة", "مكادي باي", "سوما باي", "سهل حشيش", "الجونة"];
+      return ["الأقصر", "أسوان", "الأقصر وأسوان"];
+    }
+  };
+  vm.runInNewContext(normalizer[0] + "\n" + detector[0] + "\nthis.detect = detectCity;", sandbox);
+  assert.equal(sandbox.detect("أفضل فنادق في دهب"), "دهب");
+  sandbox.state.corridor = "خط الغردقة والبحر الأحمر";
+  assert.equal(sandbox.detect("قارن سهل حشيش والجونة"), "");
+  assert.equal(sandbox.detect("فنادق في مكادي وسوما باي"), "");
+  sandbox.state.corridor = "خط الأقصر وأسوان والنايل كروز";
+  assert.equal(sandbox.detect("فنادق الأقصر وأسوان"), "الأقصر وأسوان");
+  assert.equal(sandbox.detect("فنادق أسوان"), "أسوان");
+});
+
 test("AI copilot sends conversation history and renders selectable package recommendations", () => {
   assert.match(html, /window\.hallaSendChatMessage = async function\(question, context\)/);
   assert.match(html, /hallaAiChatHistory\.slice\(-8\)/);
