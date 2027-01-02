@@ -359,3 +359,89 @@ test("bulk writes reject rows with unknown columns before calling Supabase", asy
     assert.equal(writes, 0);
   });
 });
+
+
+test("AI council uses the configured Gemini brain when OpenAI is not configured", async () => {
+  const env = {
+    ...envBase,
+    AI_ENABLED: "true",
+    GEMINI_API_KEY: "gemini-test-secret",
+    AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
+  };
+  await mockFetch(async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user") || url.includes("/rest/v1/admins?") || url.includes("/rest/v1/staff?")) return membershipMock(url);
+    if (url.includes("generativelanguage.googleapis.com")) {
+      assert.equal(new Headers(init.headers).get("x-goog-api-key"), "gemini-test-secret");
+      return Response.json({ candidates: [{ content: { parts: [{ text: "{\\"search_terms\\":[\\"الغردقة\\"],\\"stars\\":5,\\"region\\":\\"الغردقة\\",\\"unsupported_terms\\":[]}" }] } }] });
+    }
+    throw new Error("Unexpected request: " + url);
+  }, async () => {
+    const response = await worker.fetch(req("/api/ai/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { provider: "ensemble", messages: [{ role: "user", content: "ابحث عن فندق 5 نجوم في الغردقة" }] },
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.provider, "ensemble");
+    assert.equal(body.experts.length, 1);
+    assert.equal(body.experts[0].provider, "gemini");
+    assert.equal(body.partial, false);
+    assert.match(body.text, /الغردقة/);
+  });
+});
+
+test("AI council consults Gemini and OpenAI independently when both secrets exist", async () => {
+  const calls = [];
+  const env = {
+    ...envBase,
+    AI_ENABLED: "true",
+    GEMINI_API_KEY: "gemini-test-secret",
+    OPENAI_API_KEY: "openai-test-secret",
+    AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
+  };
+  await mockFetch(async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user") || url.includes("/rest/v1/admins?") || url.includes("/rest/v1/staff?")) return membershipMock(url);
+    if (url.includes("generativelanguage.googleapis.com")) {
+      calls.push("gemini");
+      return Response.json({ candidates: [{ content: { parts: [{ text: "تحليل البحث من Gemini" }] } }] });
+    }
+    if (url.includes("api.openai.com/v1/responses")) {
+      calls.push("openai");
+      assert.equal(new Headers(init.headers).get("Authorization"), "Bearer openai-test-secret");
+      return Response.json({ output_text: "مراجعة مستقلة من OpenAI" });
+    }
+    throw new Error("Unexpected request: " + url);
+  }, async () => {
+    const response = await worker.fetch(req("/api/ai/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { provider: "ensemble", messages: [{ role: "user", content: "قيّم طلب البحث" }] },
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(calls.sort(), ["gemini", "openai"]);
+    assert.equal(body.experts.length, 2);
+    assert.equal(body.engines.length, 2);
+    assert.match(body.text, /خبير البحث والنية/);
+    assert.match(body.text, /المراجع المستقل/);
+  });
+});
+
+test("AI council refuses to run when no provider secret is configured", async () => {
+  const env = {
+    ...envBase,
+    AI_ENABLED: "true",
+    AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
+  };
+  await mockFetch(async input => membershipMock(String(input)), async () => {
+    const response = await worker.fetch(req("/api/ai/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-session-token" },
+      body: { provider: "ensemble", messages: [{ role: "user", content: "حلل البحث" }] },
+    }), env);
+    assert.equal(response.status, 503);
+  });
+});
