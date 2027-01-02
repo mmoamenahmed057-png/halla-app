@@ -10581,10 +10581,13 @@ renderLiveTransportStrip();
     var cleanQuestion = String(question || "").trim();
     if (!cleanQuestion) return {ok:false,error:"اكتب سؤالك الأول."};
     var content = String(context || "") + "\n\nسؤال المستخدم: " + cleanQuestion;
-    var messages = hallaAiChatHistory.slice(-10).concat([{role:"user",content:content}]);
+    var messages = hallaAiChatHistory.slice(-8).concat([{role:"user",content:content}]);
     var result = await requestExternalAi(messages,"ensemble");
     if (result && result.ok && typeof result.text === "string") {
-      hallaAiChatHistory = messages.concat([{role:"assistant",content:result.text}]).slice(-20);
+      hallaAiChatHistory = hallaAiChatHistory.concat([
+        {role:"user",content:cleanQuestion},
+        {role:"assistant",content:result.text}
+      ]).slice(-10);
     }
     return result;
   };
