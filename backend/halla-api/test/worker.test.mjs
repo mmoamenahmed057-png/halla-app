@@ -39,6 +39,7 @@ test("health endpoint exposes boolean configuration only", async () => {
   assert.equal(response.status, 200);
   assert.equal(body.service, "halla-api");
   assert.equal(body.aiEnabled, false);
+  assert.equal(body.aiCouncilSupported, true);
   assert.equal(body.geminiConfigured, true);
   assert.equal(JSON.stringify(body).includes("secret-value"), false);
 });
