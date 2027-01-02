@@ -261,3 +261,26 @@ test("hotel cheapest-date suggestions reject incomplete and overlapping price co
   assert.match(cheapest, /Number\(row\.rIdx\) !== roomIndex/);
   assert.match(cheapest, /addDays\(boundary, -pricedNights - 1\)/);
 });
+
+
+test("health dashboard avoids anon-role requests and parallelizes cloud counts", () => {
+  const start = html.indexOf("async function openHealth47()");
+  const end = html.indexOf("/* ----------", start + 1);
+  assert.ok(start >= 0 && end > start, "health dashboard function should exist");
+  const health = html.slice(start, end);
+  assert.doesNotMatch(health, /supaGet\("hotels\?select=id&limit=1"\)/);
+  assert.match(health, /if \(!token\)/);
+  assert.match(health, /"Authorization": "Bearer " \+ token/);
+  assert.match(health, /Promise\.all\(\["hotels","prices","staff","staff_invites","activity_log"\]\.map\(count47\)\)/);
+});
+
+
+test("staff invite uses cryptographically generated code and sends the same code to Supabase", () => {
+  const start = html.indexOf("function genInviteCode47()");
+  const end = html.indexOf("async function openStaff47()", start);
+  assert.ok(start >= 0 && end > start, "staff invite generator should exist");
+  const generator = html.slice(start, end);
+  assert.match(generator, /window\.crypto\.getRandomValues\(buf\)/);
+  assert.doesNotMatch(generator, /Math\.random/);
+  assert.match(html, /supaRpc\("create_staff_invite", \{ p_label: label, p_days: days, p_code: code \}\)/);
+});
