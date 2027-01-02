@@ -10293,13 +10293,15 @@ renderLiveTransportStrip();
     if(!h || !h.ok) return {ok:false,error:"تعذر الاتصال بخادم Halla للتحقق من حالة AI."};
     if(!h.aiEnabled) return {ok:false,error:"مساعد AI الخارجي غير مفعّل حاليًا على الخادم."};
     if(!h.geminiConfigured && !h.openaiConfigured) return {ok:false,error:"لم يتم إعداد مفتاح لمزود AI على الخادم."};
+    var selectedProvider = providerOverride || (h.geminiConfigured?"gemini":"openai");
+    if(providerOverride === "ensemble" && !h.aiCouncilSupported) selectedProvider = h.geminiConfigured ? "gemini" : "openai";
     var token=findAccessToken();
     if(!token) return {ok:false,error:"سجّل الدخول بحساب Halla أولًا لاستخدام AI الخارجي."};
     try{
       var r=await fetch(API+"/api/ai/chat",{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body:JSON.stringify({provider:(providerOverride || (h.geminiConfigured?"gemini":"openai")),messages:[{role:"user",content:question}]}),
+        body:JSON.stringify({provider:selectedProvider,messages:[{role:"user",content:question}]}),
         cache:"no-store"
       });
       var j=await r.json().catch(function(){return {};});
