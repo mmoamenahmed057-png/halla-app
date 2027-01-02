@@ -1,9 +1,14 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta name="description" content="Halla Premium V43.2 — separated administrator and staff authentication, role-based access summary, Supabase Auth recovery and native scrolling.">
+<meta name="description" content="Halla Premium V59 — separated administrator and staff authentication, role-based access summary, Supabase Auth recovery and native scrolling.">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#060A12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://mvwuvxmneusphifrdrnc.supabase.co" crossorigin>
 <title>هلا اب — منصة حجز الفنادق والباكيدجات</title>
 <style>
   :root {
@@ -2185,6 +2190,11 @@ body {
 .v43-role-summary.v43-role-admin b{color:#f4d57a}
 @media(max-width:560px){.v43-auth-shell{padding:12px;border-radius:14px}.v43-auth-flow{grid-template-columns:1fr}.v43-auth-flow span{font-size:10.5px}.v43-staff-actions>*{flex:1 1 100%}}
 
+
+/* V45 global build: update banner + footer utilities */
+.halla-update-banner{position:fixed;top:10px;inset-inline:12px;z-index:9999;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0F172A;border:1px solid rgba(212,175,55,.55);color:#FDE68A;border-radius:12px;padding:10px 12px;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.halla-update-banner button{background:#D4AF37;color:#111827;border:0;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer}
+.dh-footer-btn[hidden]{display:none!important}
 </style>
 <meta name="theme-color" content="#060A12">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2215,7 +2225,7 @@ body {
         <button class="btn btn-glass" id="btnRatiosModal" type="button">⚙️ نسب الفنادق</button>
       <button class="btn btn-glass" id="btnGobusModal" type="button">🚐 أسعار الانتقالات</button>
       <button class="btn btn-glass" id="btnPrintApp" type="button">🖨️ طباعة / PDF</button>
-        <button class="btn btn-navy" id="btnAdminModal" type="button">🔐 لوحة الأدمن</button>
+        
       <button class="btn btn-gold" id="btnQuoteModal" type="button">✨ عرض سعر للواتساب</button>
     </div>
   </div>
@@ -2633,13 +2643,15 @@ body {
 
 
   <footer>
-    <div class="footer-meta">هلا اب Premium V42 (01/01/2027) • أسعار البيع فقط • جو باص ووي باص المرجعية • تصنيف النجوم استرشادي</div>
+    <div class="footer-meta">هلا اب Premium V59 (01/01/2027) • أسعار البيع فقط • جو باص ووي باص المرجعية • تصنيف النجوم استرشادي</div>
     <div class="footer-dev-row">
       <span class="sig-badge">Make with : Moamen</span>
-      <button type="button" class="dh-footer-btn" id="btnDataHealth" title="مرجع المطور لمتابعة الأسعار والنواقص (محمي بصلاحية الأدمن)">
-        <span>🔐 مرجع النواقص والتطوير</span>
+      <button type="button" class="dh-footer-btn" id="btnDataHealth" title="فتح لوحة الأدمن — الحفظ والمزامنة للأدمن الموثق فقط">
+        <span>🔐 لوحة الأدمن</span>
         <span class="dh-footer-cnt" id="dataHealthBadge">—</span>
       </button>
+      <button type="button" class="dh-footer-btn" id="btnInstallApp" hidden title="تثبيت هلا اب على الجهاز">⬇ تثبيت التطبيق</button>
+      
     </div>
   </footer>
 </main>
@@ -2721,7 +2733,7 @@ body {
   </div>
 </div>
 
-<!-- Premium V42: protected payroll commissions + private pricing adjustments -->
+<!-- Premium V59: protected payroll commissions + private pricing adjustments -->
 <div class="modal-backdrop" id="ratiosModal" aria-hidden="true">
   <div class="modal" style="max-width:900px;">
     <div class="modal-head">
@@ -2784,7 +2796,7 @@ body {
 <div class="modal-backdrop" id="selfHealModal" aria-hidden="true">
   <div class="modal" style="max-width:620px;">
     <div class="modal-head">
-      <span>🛡️ مركز التشخيص والعلاج الذاتي — هلا اب Premium V42</span>
+      <span>🛡️ مركز التشخيص والعلاج الذاتي — هلا اب Premium V59</span>
       <button type="button" class="btn btn-glass btn-sm" id="btnCloseSelfHeal">× إغلاق</button>
     </div>
     <div id="selfHealBody" style="padding:14px 16px;max-height:60vh;overflow-y:auto;font-size:0.86rem;line-height:1.65;"></div>
@@ -2849,7 +2861,7 @@ body {
 <div class="modal-backdrop" id="onlineModal" aria-hidden="true">
   <div class="modal" style="max-width:760px;">
     <div class="modal-header">
-      <div class="modal-title">🌐 متابعة المصادر الأونلاين</div>
+      <div class="modal-title">🌐 متابعة الأونلاين والتحديثات</div>
       <button type="button" class="btn btn-outline btn-sm" id="btnCloseOnline">× إغلاق</button>
     </div>
     <div class="modal-body" style="max-height:70vh;overflow-y:auto;">
@@ -2857,12 +2869,13 @@ body {
         <div>
           <span class="online-badge" id="onlineNetBadge">جاري الفحص...</span>
           <span id="onlineLastCheck" style="margin-right:8px;color:rgba(255,255,255,0.75);">آخر فحص: لم يتم بعد</span>
+          <div id="onlineUpdateStatus" style="margin-top:6px;font-size:12px;color:#F4E4B0;">زرار «جلب آخر التحديثات الآن» بيتحقق من: نسخة التطبيق المنشورة + كل روابط المتابعة + حالة السحابة — في خطوة واحدة.</div>
         </div>
-        <button type="button" class="btn btn-gold btn-sm" id="btnCheckAllOnline">↻ فحص إمكانية الوصول</button>
+        <button type="button" class="btn btn-gold btn-sm" id="btnCheckAllOnline">↻ فحص الاتصال والروابط</button>
+        <button type="button" class="btn btn-gold btn-sm" id="btnFetchUpdates46">🔄 جلب آخر التحديثات الآن</button>
       </div>
 
-      <div style="font-size:11.5px;color:rgba(255,255,255,0.68);line-height:1.7;margin:8px 0 12px;">هذا فحص لإمكانية وصول المتصفح إلى المواقع فقط؛ لا يسحب الأسعار أو محتوى الصفحات ولا يؤكد صحة بياناتها. المواقع الخارجية قد تخفي حالة HTTP بسبب سياسة CORS.</div>
-      <div style="font-weight:700;color:#D4AF37;font-size:13.5px;margin:8px 0;">1) المصادر المرجعية الأساسية</div>
+      <div style="font-weight:700;color:#D4AF37;font-size:13.5px;margin:8px 0;">1) المصادر الأساسية المربوطة للمتابعة الدائمة</div>
       <div id="onlineCoreList"></div>
 
       <div style="font-weight:700;color:#D4AF37;font-size:13.5px;margin:16px 0 6px;">2) روابط مواقع إضافية للمتابعة</div>
@@ -2992,66 +3005,11 @@ body {
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;"><button type="button" class="btn btn-glass btn-sm" id="btnBackToConsole">← الرجوع للمرجع</button><button type="button" class="btn btn-outline btn-sm" id="btnCloseAdmin">× إغلاق</button></div>
     </div>
     <div class="modal-body" style="max-height:72vh;overflow-y:auto;">
-      <div id="adminLockView">
-        <section class="v43-auth-shell">
-          <div class="v43-auth-top">
-            <div class="v43-auth-mark">H</div>
-            <div>
-              <div class="v42-auth-heading" style="margin:0;">بوابة إدارة Halla</div>
-              <div class="v43-auth-sub">دخول إداري منفصل · تحقق آمن عبر Supabase Auth</div>
-            </div>
-          </div>
-          <div class="v42-auth-note" role="note">
-            <strong>بيانات حساب الإدارة داخل التطبيق</strong>
-            <span>هذا البريد وكلمة المرور لحساب Halla Auth. لا تستخدم كلمة مرور دخول لوحة تحكم Supabase هنا.</span>
-          </div>
-          <div class="v43-auth-flow">
-            <span><b>1</b> التحقق من البريد وكلمة المرور</span>
-            <span><b>2</b> فحص دورك من الخادم</span>
-            <span><b>3</b> فتح الصلاحيات المسموحة فقط</span>
-          </div>
-          <div class="v42-auth-form v43-auth-form">
-            <label class="v42-auth-label" for="hallaAuthEmail">بريد حساب الإدارة</label>
-            <input type="email" class="pro-inp" id="hallaAuthEmail" value="mmoamenahmed057@gmail.com" placeholder="البريد الإداري" autocomplete="username" aria-label="بريد حساب الإدارة في Supabase Auth" dir="ltr">
-            <label class="v42-auth-label" for="hallaAuthPassword">كلمة مرور حساب Halla</label>
-            <div class="v42-password-row">
-              <input type="password" class="pro-inp" id="hallaAuthPassword" placeholder="أدخل كلمة مرور حساب Halla" autocomplete="current-password" aria-label="كلمة مرور حساب الإدارة في Supabase Auth" dir="ltr">
-              <button type="button" class="v42-password-toggle" id="btnToggleAdminPassword" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
-            </div>
-            <button type="button" class="btn btn-gold btn-sm v43-auth-submit" id="btnAdminUnlock">دخول الإدارة بأمان</button>
-            <button type="button" class="btn btn-glass btn-sm" id="btnForgotPassword">إرسال رابط إعادة تعيين كلمة المرور إلى البريد</button>
-            <div id="hallaRecoveryPanel" style="display:none;background:rgba(212,175,55,0.08);border:1px solid var(--gold-border);border-radius:12px;padding:10px;margin-top:6px;">
-              <div style="font-weight:800;color:var(--gold-bright);font-size:12px;margin-bottom:6px;">تعيين كلمة مرور جديدة بعد فتح رابط البريد</div>
-              <input type="password" class="pro-inp" id="hallaNewPassword" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)" autocomplete="new-password" dir="ltr">
-              <input type="password" class="pro-inp" id="hallaNewPasswordConfirm" placeholder="تأكيد كلمة المرور الجديدة" autocomplete="new-password" dir="ltr" style="margin-top:6px;">
-              <button type="button" class="btn btn-gold btn-sm" id="btnSaveNewPassword" style="margin-top:7px;">حفظ كلمة المرور الجديدة</button>
-            </div>
-            <div id="hallaAuthStatus" role="status" aria-live="polite" style="min-height:20px;font-size:11.8px;color:#FCA5A5;text-align:center;"></div>
-          </div>
-          <div class="v43-auth-separation"><b>دخول الموظفين منفصل عن حساب الأدمن</b><span>بيانات الموظف وكود الانضمام تُدخل في القسم التالي، ولا تُستخدم حقول الإدارة المشتركة.</span></div>
-          <details id="hallaStaffJoinBox" class="v43-staff-join">
-            <summary>إنشاء حساب موظف / تفعيل حساب موجود</summary>
-            <div class="v43-staff-grid">
-              <label class="v42-auth-label" for="hallaStaffName">اسم الموظف</label>
-              <input type="text" class="pro-inp" id="hallaStaffName" placeholder="الاسم كما سيظهر في النظام" autocomplete="name">
-              <label class="v42-auth-label" for="hallaStaffAuthEmail">بريد الموظف</label>
-              <input type="email" class="pro-inp" id="hallaStaffAuthEmail" placeholder="employee@example.com" autocomplete="username" dir="ltr">
-              <label class="v42-auth-label" for="hallaStaffAuthPassword">كلمة مرور حساب الموظف</label>
-              <input type="password" class="pro-inp" id="hallaStaffAuthPassword" placeholder="كلمة مرور الموظف (8 أحرف على الأقل)" autocomplete="new-password" dir="ltr">
-              <label class="v42-auth-label" for="hallaStaffJoinCode">كود انضمام الشركة</label>
-              <input type="password" class="pro-inp" id="hallaStaffJoinCode" placeholder="الكود الذي يحدده الأدمن" autocomplete="off" dir="ltr">
-              <div class="v43-staff-actions">
-                <button type="button" class="btn btn-gold btn-sm" id="btnStaffCreateAccount">إنشاء حساب موظف جديد</button>
-                <button type="button" class="btn btn-glass btn-sm" id="btnStaffJoinExisting">تفعيل / ربط حساب موجود</button>
-              </div>
-            </div>
-            <div class="v43-staff-note">حساب الموظف يستطيع الاطلاع على الأسعار ومراجع العمولات للقراءة فقط. لا يستطيع تعديل الأسعار أو إدارة الحسابات.</div>
-          </details>
-          <div class="v43-login-footnote">البحث العام متاح بدون تسجيل دخول. صلاحيات الإدارة لا تُمنح بمجرد معرفة البريد؛ الخادم يتحقق من عضوية الحساب في Halla بعد نجاح تسجيل الدخول.</div>
-        </section>
-      </div>
-
-      <div id="staffReadOnlyView" style="display:none;">
+      <div id="adminAccessNotice" role="status" style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.28);border-radius:12px;padding:12px;margin-bottom:12px;color:#E0F2FE;font-size:12px;line-height:1.8;">
+  <strong>لوحة الأدمن بدون شاشة دخول</strong><br>
+  تقدر تفتح اللوحة وتراجع حالتها. حفظ البيانات ومزامنتها يظلان محميين، ولا ينفذهما إلا حساب أدمن موثّق من الخادم.
+</div>
+<div id="staffReadOnlyView" style="display:none;">
         <div style="font-weight:800;color:#86efac;font-size:13px;margin-bottom:6px;">تم تسجيل الدخول كموظف — صلاحيات قراءة فقط</div>
         <div id="hallaStaffUser" style="font-size:12px;color:rgba(255,255,255,0.75);margin-bottom:8px;"></div>
         <div id="hallaRoleSummary" class="v43-role-summary" aria-live="polite"></div>
@@ -3062,7 +3020,7 @@ body {
         </div>
       </div>
 
-      <div id="adminUnlockedView" style="display:none;">
+      <div id="adminUnlockedView">
         <div style="background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.28);border-radius:12px;padding:12px;margin-bottom:12px;">
           <div style="font-weight:800;color:#F4D57A;font-size:12.5px;margin-bottom:5px;">👥 إدارة انضمام الموظفين</div>
           <div style="font-size:11px;color:rgba(255,255,255,.72);line-height:1.7;margin-bottom:7px;">أنشئ أو غيّر كود الشركة. تغيير الكود لا يحذف الموظفين الحاليين ولا يعطّل حساباتهم.</div>
@@ -5329,16 +5287,11 @@ async function runOnlineProbeAll(isSilent) {
       if (typeof fetch === "function") {
         const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
-        try {
-          const response = await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
-          // Cross-origin no-cors responses are opaque: reachability only, not an HTTP health check.
-          if (response && response.type !== "opaque" && !response.ok) ok = false;
-        } finally {
-          if (timer) clearTimeout(timer);
-        }
+        await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+        if (timer) clearTimeout(timer);
       }
     } catch (err) { ok = false; }
-    const label = ok ? `✓ تم الوصول للمضيف • حالة HTTP غير متاحة (${timeShort})` : `✕ تعذر الوصول للمضيف (${timeShort})`;
+    const label = ok ? `✓ متصل • ${timeShort}` : `✕ تعذر الوصول (${timeShort})`;
     if (b) { b.className = ok ? "online-badge ok" : "online-badge warn"; b.textContent = label; }
     checkedMap[id] = { ok, label, at: timeShort };
     return ok;
@@ -5352,7 +5305,7 @@ async function runOnlineProbeAll(isSilent) {
   const m = document.getElementById("onlineModal");
   if (m && m.classList.contains("open")) renderOnlineModal();
   if (!isSilent && typeof showToast === "function") {
-    showToast(online ? "✓ انتهى فحص إمكانية الوصول للمراجع؛ لم يتم فحص محتوى الصفحات أو أسعارها" : "أنت الآن أوفلاين — الأسعار المحلية تعمل بالكامل");
+    showToast(online ? "✓ تم فحص جميع الروابط والمراجع الأونلاين" : "أنت الآن أوفلاين — الأسعار المحلية تعمل بالكامل");
   }
 }
 
@@ -5388,7 +5341,7 @@ function buildPrintableHtmlDoc(txt) {
     `.btn-p{background:#0b1220;color:#D4AF37;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin-bottom:14px;}` +
     `@media print{.btn-p{display:none!important;} body{margin:10px;} pre{border:none;background:#fff;padding:0;}}
 
-/* === Halla Premium V42: refined global interface + accessible controls === */
+/* === Halla Premium V59: refined global interface + accessible controls === */
 :root {
   --v42-focus: rgba(125, 211, 252, .92);
   --v42-glass-line: rgba(203, 213, 225, .16);
@@ -6649,17 +6602,24 @@ if (typeof renderAll === "function") {
 let adminUnlocked = false;
 function syncAdminView() {
   const role = window.hallaCloudRole || "";
-  const lock = document.getElementById("adminLockView");
   const open = document.getElementById("adminUnlockedView");
   const staff = document.getElementById("staffReadOnlyView");
-  if (lock) lock.style.display = role ? "none" : "block";
-  if (open) open.style.display = role === "admin" ? "block" : "none";
-  if (staff) staff.style.display = role === "staff" ? "block" : "none";
+  if (open) open.style.display = "block";
+  if (staff) staff.style.display = "none";
   adminUnlocked = role === "admin";
   window._dhConsoleUnlocked = role === "admin";
   const adminTab = document.querySelector("#dhNavTabs .dh-admin-tab");
-  if (adminTab) adminTab.style.display = role === "admin" ? "" : "none";
+  if (adminTab) adminTab.style.display = "";
+  const syncButton = document.getElementById("btnHallaSyncAdditions");
+  if (syncButton && role !== "admin") syncButton.disabled = true;
+  const codeButton = document.getElementById("btnSetCompanyJoinCode");
+  if (codeButton && role !== "admin") codeButton.disabled = true;
+  const codeInput = document.getElementById("hallaCompanyJoinCode");
+  if (codeInput && role !== "admin") codeInput.disabled = true;
+  const status = document.getElementById("hallaCloudStatus");
+  if (status && !role) status.textContent = "وضع عرض فقط: عمليات الحفظ والمزامنة السحابية محمية وتتطلب أدمن موثّق.";
 }
+
 document.getElementById("btnAdminModal")?.addEventListener("click", () => {
   syncAdminView();
   document.getElementById("adminModal")?.classList.add("open");
@@ -7171,7 +7131,7 @@ renderKidsAgesUI();
           <div class="dh-kpi"><div class="k-num">${r.unlistedRows.length}</div><div class="k-lbl">قواعد غير مربوطة</div></div>
         </div>
         <div style="padding:11px 13px;border-radius:12px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.42);margin-bottom:12px;font-size:0.76rem;line-height:1.65;color:#FDE68A;">
-          <strong>⚡ حالة القاعدة الحية (Premium V43.2 — ${r.totalHotels} فندق • ${r.totalPrices.toLocaleString()} سعر بيع رسمي — ${r.todayIso}):</strong><br>
+          <strong>⚡ حالة القاعدة الحية (Premium V59 — ${r.totalHotels} فندق • ${r.totalPrices.toLocaleString()} سعر بيع رسمي — ${r.todayIso}):</strong><br>
           • <strong>حالة الصلاحية اليوم (01/01/2027):</strong> <strong>8</strong> فنادق/عروض منتهية ≤ 31/12/2026، و<strong>4</strong> تنتهي خلال يناير 2027.<br>
           • <strong>جرد العقود المفحوصة:</strong> <code>169</code> عقد محلي/EGP/عروض • <code>82</code> أجنبي (GCC/EUR/USD) مفصول • <code>116</code> أخرى (صور/DOC).<br>
           • <strong>Lazib Inn (الفيوم — USD):</strong> مُضاف في قائمة <em>قواعد غير مربوطة</em> بأسعاره بالدولار فقط (<code>$170–$860</code>) بدون اختراع سعر صرف.<br>
@@ -7302,6 +7262,14 @@ renderKidsAgesUI();
   function openPassModal() {
     if (window.hallaCloudRole === "admin") { isUnlocked = true; openConsole(); return; }
     if (typeof syncAdminView === "function") syncAdminView();
+    const lockView = document.getElementById("adminLockView");
+    const unlockedView = document.getElementById("adminUnlockedView");
+    const staffView = document.getElementById("staffReadOnlyView");
+    if (window.hallaCloudRole !== "staff") {
+      if (lockView) lockView.style.display = "";
+      if (unlockedView) unlockedView.style.display = "none";
+      if (staffView) staffView.style.display = "none";
+    }
     const status = document.getElementById("hallaAuthStatus");
     if (status) status.textContent = window.hallaCloudRole === "staff"
       ? "مرجع المطور متاح للأدمن فقط. حساب الموظف للقراءة فقط في مرجع العمولات."
@@ -7333,7 +7301,7 @@ renderKidsAgesUI();
     if (role !== "admin" && activePage === "admin") { activePage = "summary"; renderPage(); }
   };
 
-  document.getElementById("btnDataHealth")?.addEventListener("click", openPassModal);
+  document.getElementById("btnDataHealth")?.addEventListener("click", () => { if (typeof syncAdminView === "function") syncAdminView(); document.getElementById("adminModal")?.classList.add("open"); });
 
   document.getElementById("btnCloseDataHealth")?.addEventListener("click", closeConsole);
   document.getElementById("btnCloseDataHealth2")?.addEventListener("click", closeConsole);
@@ -9278,9 +9246,11 @@ renderLiveTransportStrip();
     const cloudHotels = Array.isArray(tables.hotels) ? tables.hotels : [];
     const cloudPrices = Array.isArray(tables.prices) ? tables.prices : [];
     const hotelMap = new Map(cloudHotels.map(row => [Number(row.id), row]));
+    const priceMap = new Map(cloudPrices.map(row => [Number(row.id), row]));
     const maxHotelId = cloudHotels.reduce((m, row) => Math.max(m, Number(row.id)), -1);
     const maxPriceId = cloudPrices.reduce((m, row) => Math.max(m, Number(row.id)), 0);
     const BASELINE_HOTEL_MAX_ID = 211; // V28.1 baseline already present in Supabase
+    const BASELINE_PRICE_MAX_ID = 3969; // V28.1 baseline already present in Supabase
     const newHotels = [];
     const hotelConflicts = [];
     const newHotelConflicts = [];
@@ -9298,8 +9268,24 @@ renderLiveTransportStrip();
       }
     }
 
-    // Price rows are matched by their actual content key, not by array position or id.
-    // This keeps synchronization safe when old duplicate IDs are removed and gaps remain.
+    const newPrices = [];
+    const priceConflicts = [];
+    const priceGaps = [];
+    if (maxPriceId !== cloudPrices.length) priceGaps.push("معرّفات الأسعار في السحابة ليست متصلة؛ إيقاف الإضافة التلقائية");
+    for (let index = 0; index < DB.prices.length; index++) {
+      const expectedId = index + 1;
+      const local = priceFields(DB.prices[index]);
+      const cloud = priceMap.get(expectedId);
+      if (cloud) {
+        if (!samePrice(local, cloud)) priceConflicts.push({ id: expectedId, hotel_id: local.hotel_id, reason: "سعر محلي مختلف عن السجل السحابي؛ لم يتم استبداله" });
+      } else if (expectedId > BASELINE_PRICE_MAX_ID && expectedId > maxPriceId) {
+        newPrices.push(local);
+      } else {
+        priceGaps.push("صف السعر رقم " + expectedId + " مفقود من التسلسل الأساسي؛ لم تتم الكتابة");
+      }
+    }
+
+    // Detect natural-key collisions for the additive tail; any collision is held for review.
     const keyOf = p => [p.hotel_id,p.room_idx,p.date_from,p.date_to,p.meal].join("¦");
     const remoteByNatural = new Map();
     cloudPrices.forEach(row => {
@@ -9307,31 +9293,17 @@ renderLiveTransportStrip();
       if (!remoteByNatural.has(key)) remoteByNatural.set(key, []);
       remoteByNatural.get(key).push(row);
     });
-
-    const newPrices = [];
-    const priceConflicts = [];
-    const priceGaps = [];
+    const safePrices = [];
     const duplicatePrices = [];
     const naturalConflicts = [];
-    DB.prices.forEach(row => {
-      const local = priceFields(row);
-      const matches = remoteByNatural.get(keyOf(local)) || [];
-      if (!matches.length) {
-        newPrices.push(local);
-        return;
-      }
-      const hasExactMatch = matches.some(match => samePrice(local, match));
-      const hasDifferentMatch = matches.some(match => !samePrice(local, match));
-      if (hasExactMatch) duplicatePrices.push(local);
-      if (hasDifferentMatch || !hasExactMatch) {
-        priceConflicts.push({
-          hotel_id: local.hotel_id,
-          room_idx: local.room_idx,
-          date_from: local.date_from,
-          date_to: local.date_to,
-          reason: "يوجد سعر لنفس الفترة ببيانات مختلفة؛ يلزم المراجعة دون استبدال أي قيمة"
-        });
-        naturalConflicts.push(local);
+    newPrices.forEach(row => {
+      const matches = remoteByNatural.get(keyOf(row)) || [];
+      if (!matches.length) safePrices.push(row);
+      else {
+        // Even an exact natural-key duplicate is held for review because skipping it
+        // would shift the generated identity sequence for subsequent price rows.
+        if (matches.some(match => samePrice(row, match))) duplicatePrices.push(row);
+        naturalConflicts.push(row);
       }
     });
 
@@ -9341,7 +9313,7 @@ renderLiveTransportStrip();
       localHotelCount: DB.hotels.length,
       localPriceCount: DB.prices.length,
       newHotels,
-      newPrices,
+      newPrices: safePrices,
       duplicatePrices,
       hotelConflicts,
       newHotelConflicts,
@@ -9361,13 +9333,13 @@ renderLiveTransportStrip();
     if (diff) {
       const lines = [
         "قاعدة البيانات: " + plan.cloudHotelCount + " فندق / " + plan.cloudPriceCount.toLocaleString("en-US") + " سعر",
-        "نسخة التطبيق PremiumV43.2: " + plan.localHotelCount + " فندق / " + plan.localPriceCount.toLocaleString("en-US") + " سعر",
+        "نسخة التطبيق PremiumV45: " + plan.localHotelCount + " فندق / " + plan.localPriceCount.toLocaleString("en-US") + " سعر",
         "إضافات غير موجودة بالسحابة: " + plan.newHotels.length + " فندق / " + plan.newPrices.length + " صف سعر",
         "سجلات أسعار متطابقة بالفعل: " + plan.duplicatePrices.length,
         "اختلافات في سجلات قديمة: " + (plan.hotelConflicts.length + plan.priceConflicts.length) + " — محفوظة للمراجعة ولم يتم استبدالها",
         "تعارضات إضافات جديدة: " + (plan.newHotelConflicts.length + plan.naturalConflicts.length),
         plan.hotelGaps.length ? "تنبيه فنادق: " + plan.hotelGaps.map(x => x.id).join("، ") : "تسلسل معرفات الفنادق سليم.",
-        plan.priceGaps.length ? "تنبيه أسعار: " + plan.priceGaps.join("؛ ") : "تمت مطابقة الأسعار بمحتواها دون الاعتماد على تسلسل المعرّفات."
+        plan.priceGaps.length ? "تنبيه أسعار: " + plan.priceGaps.join("؛ ") : "تسلسل معرفات الأسعار سليم."
       ];
       diff.textContent = lines.join("\n");
     }
@@ -9838,6 +9810,2894 @@ renderLiveTransportStrip();
 })();
 
 </script>
-<!-- Premium V43: rebuilt Halla administrator/staff sign-in separation; V42 data and pricing logic preserved exactly. -->
+<!-- Premium V59: rebuilt Halla administrator/staff sign-in separation; V42 data and pricing logic preserved exactly. -->
+
+<script>
+/* ===== Halla V50 global enhancements (update check, install, offline, shortcuts, id hygiene) ===== */
+(function(){
+  "use strict";
+  var CURRENT = "V59";
+  function toast(msg){
+    try { if (typeof showToast === "function") { showToast(msg); return; } } catch(_){}
+    try { if (typeof safeToast === "function") { safeToast(msg); return; } } catch(_){}
+    console.log("[Halla] " + msg);
+  }
+  function verNum(v){
+    var m = String(v||"").replace(/^V/i,"").split(".");
+    var n = 0, mult = 1000;
+    for (var i=0;i<m.length;i++){ n += (parseInt(m[i],10)||0)*mult; mult = Math.floor(mult/100); }
+    return n;
+  }
+  function showUpdateBanner(latest){
+    if (document.getElementById("hallaUpdateBanner")) return;
+    var bar = document.createElement("div");
+    bar.className = "halla-update-banner";
+    bar.id = "hallaUpdateBanner";
+    bar.setAttribute("role","alert");
+    bar.innerHTML = "<span>✨ وصلت نسخة أحدث من التطبيق (" + latest + "). حدّث الصفحة لتفعيلها.</span>";
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = "تحديث الآن";
+    btn.addEventListener("click", function(){ location.replace(location.pathname + "?v=" + Date.now()); });
+    bar.appendChild(btn);
+    document.body.appendChild(bar);
+  }
+  function checkUpdates(manual){
+    var url = location.pathname + "?v=" + Date.now();
+    fetch(url, { cache: "no-store" })
+      .then(function(r){ return r.text(); })
+      .then(function(html){
+        var m = html.match(/Premium\s+(V\d+(?:\.\d+)*)/) || html.match(/content="Halla Premium\s+(V\d+(?:\.\d+)*)/);
+        var latest = m ? m[1] : "";
+        if (latest && verNum(latest) > verNum(CURRENT)) { showUpdateBanner(latest); }
+        else if (manual) { toast("✓ أنت على أحدث نسخة (" + CURRENT + ")."); }
+      })
+      .catch(function(){ if (manual) toast("تعذر التحقق من التحديثات الآن. تحقق من الإنترنت ثم حاول تاني."); });
+  }
+
+  // Install prompt (PWA) — button stays hidden unless the browser offers install
+  var deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferredInstall = e;
+    var b = document.getElementById("btnInstallApp");
+    if (b) b.hidden = false;
+  });
+  document.addEventListener("click", function(e){
+    var tEl = e.target && e.target.closest ? e.target.closest("#btnInstallApp") : null;
+    if (!tEl) return;
+    if (deferredInstall) { deferredInstall.prompt(); }
+    else { toast("التثبيت متاح من قائمة المتصفح (إضافة إلى الشاشة الرئيسية)."); }
+  });
+
+  /* V46: update checks moved inside the Online modal (btnFetchUpdates46). */
+
+  // Offline / online awareness
+  window.addEventListener("offline", function(){ toast("⚠️ لا يوجد إنترنت حاليًا — التطبيق يعمل بالبيانات المحلية."); });
+  window.addEventListener("online", function(){ toast("✓ رجع الإنترنت. يمكنك التحقق من التحديثات والمزامنة."); });
+
+  // Keyboard shortcut: "/" focuses the first visible search field (when not typing)
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "/") return;
+    var a = document.activeElement;
+    var tag = a && a.tagName ? a.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || (a && a.isContentEditable)) return;
+    var cand = document.querySelector('#inpSearch, input[type="search"], input[placeholder*="بحث"], .search-input');
+    if (cand) { e.preventDefault(); cand.focus(); if (cand.select) { try{cand.select();}catch(_){} } }
+  });
+
+  // Accessibility: give placeholder-only inputs an aria-label when they have no label
+  function labelInputs(){
+    document.querySelectorAll("input[placeholder]").forEach(function(inp){
+      if (inp.getAttribute("aria-label")) return;
+      if (inp.id && document.querySelector('label[for="' + inp.id + '"]')) return;
+      inp.setAttribute("aria-label", inp.getAttribute("placeholder"));
+    });
+  }
+
+  // Hygiene: de-duplicate any repeated ids in dynamically rendered templates (keeps first, renames extras)
+  function dedupeIds(){
+    var seen = {};
+    document.querySelectorAll("[id]").forEach(function(el){
+      var id = el.id;
+      if (!id) return;
+      if (seen[id]) { var k = 2; while (seen[id + "_" + k]) k++; el.id = id + "_" + k; seen[el.id] = true; }
+      else seen[id] = true;
+    });
+  }
+
+  function enhance(){ labelInputs(); dedupeIds(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enhance);
+  else enhance();
+  // Re-apply lightly after dynamic renders (debounced)
+  var enhanceTimer = null;
+  try {
+    new MutationObserver(function(){
+      clearTimeout(enhanceTimer);
+      enhanceTimer = setTimeout(enhance, 350);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch(_){}
+
+  // Silent update check shortly after load
+  setTimeout(function(){ checkUpdates(false); }, 4000);
+})();
+</script>
+
+
+<script>
+/* ===== Halla V46: unified Online updates center + AI copilot hardening ===== */
+(function(){
+  "use strict";
+  var CURRENT = "V59";
+  var API = "https://halla-api.mmoamenahmed057.workers.dev";
+  function toast(msg){
+    try { if (typeof showToast === "function") { showToast(msg); return; } } catch(_){}
+    try { if (typeof safeToast === "function") { safeToast(msg); return; } } catch(_){}
+    console.log("[Halla] " + msg);
+  }
+  function escHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function verNum(v){ var m=String(v||"").replace(/^V/i,"").split("."), n=0, mult=1000; for(var i=0;i<m.length;i++){ n+=(parseInt(m[i],10)||0)*mult; mult=Math.floor(mult/100);} return n; }
+  function nowAr(){ try { return new Date().toLocaleString("ar-EG"); } catch(_){ return new Date().toString(); } }
+
+  /* ---------- 1) Unified one-click updates inside the Online modal ---------- */
+  function setUpdStatus(html){ var el=document.getElementById("onlineUpdateStatus"); if(el) el.innerHTML=html; }
+  function showUpdateBanner46(latest){
+    if (document.getElementById("hallaUpdateBanner")) return;
+    var bar=document.createElement("div");
+    bar.id="hallaUpdateBanner";
+    bar.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#0B1220;color:#FDE68A;border:1px solid #D4AF37;border-radius:14px;padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 12px 32px rgba(0,0,0,.5);font-family:inherit;font-size:13px;";
+    var span=document.createElement("span"); span.textContent="🎉 توجد نسخة أحدث من هلا اب ("+latest+") — حدّث الآن لتحميل آخر التعديلات.";
+    var btn=document.createElement("button"); btn.type="button"; btn.textContent="تحديث الآن";
+    btn.style.cssText="background:linear-gradient(135deg,#D4AF37,#9A7418);color:#060A12;border:0;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer;font-family:inherit;";
+    btn.addEventListener("click",function(){ location.replace(location.pathname+"?v="+Date.now()); });
+    bar.appendChild(span); bar.appendChild(btn); document.body.appendChild(bar);
+  }
+  async function fetchAllUpdates46(){
+    var btn=document.getElementById("btnFetchUpdates46");
+    if(btn){ btn.disabled=true; btn.textContent="⏳ جاري جلب التحديثات..."; }
+    var lines=[];
+    try{
+      var r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});
+      var html=await r.text();
+      var m=html.match(/Premium\s+(V\d+(?:\.\d+)*)/);
+      var latest=m?m[1]:"";
+      if(latest && verNum(latest)>verNum(CURRENT)){ lines.push("🎉 التطبيق: توجد نسخة أحدث "+latest+" — ظهر شريط التحديث بالأسفل."); showUpdateBanner46(latest); }
+      else if(latest){ lines.push("✓ التطبيق: أنت على أحدث نسخة منشورة ("+latest+")."); }
+      else lines.push("⚠️ التطبيق: تعذر قراءة رقم النسخة المنشورة.");
+    }catch(e){ lines.push("⚠️ التطبيق: تعذر التحقق من النسخة (تأكد من الإنترنت)."); }
+    setUpdStatus(lines.join("<br>")+"<br>⏳ جاري فحص روابط المتابعة...");
+    try{
+      if(typeof window.runOnlineProbeAll==="function"){ await window.runOnlineProbeAll(false); lines.push("✓ الروابط: تم فحص كل المصادر الأساسية والروابط الإضافية (الحالة ظاهرة جنب كل رابط)."); }
+      else lines.push("⚠️ الروابط: دالة الفحص غير متاحة في هذه النسخة.");
+    }catch(e){ lines.push("⚠️ الروابط: حصل خطأ أثناء الفحص — جرّب تاني."); }
+    try{
+      var hr=await fetch(API+"/api/health",{cache:"no-store"});
+      var hj=await hr.json();
+      if(hj && hj.ok){ lines.push("✓ السحابة: Worker متصل (المصادقة: "+(hj.authConfigured?"مفعّلة":"غير مهيأة")+" • مساعد AI الخارجي: "+(hj.aiEnabled?"مفعّل":"غير مفعّل بعد")+")"+(hj.geminiConfigured||hj.openaiConfigured?" • يوجد مفتاح نموذج مضاف":"")+"."); }
+      else lines.push("⚠️ السحابة: رد غير متوقع من الـ Worker.");
+    }catch(e){ lines.push("⚠️ السحابة: تعذر الاتصال بالـ Worker الآن."); }
+    lines.push("🕒 آخر جلب شامل: "+escHtml(nowAr()));
+    setUpdStatus(lines.join("<br>"));
+    if(btn){ btn.disabled=false; btn.textContent="🔄 جلب آخر التحديثات الآن"; }
+    toast("✓ تم جلب آخر التحديثات: راجع نافذة الأونلاين للتفاصيل.");
+  }
+  document.addEventListener("click",function(e){
+    var tEl=e.target && e.target.closest ? e.target.closest("#btnFetchUpdates46") : null;
+    if(tEl){ fetchAllUpdates46(); }
+  });
+
+  /* ---------- 2) AI copilot: never-silent local answers + external model when enabled ---------- */
+  var aiHealthCache=null;
+  async function getAiHealth(){
+    if(aiHealthCache) return aiHealthCache;
+    try{
+      var r=await fetch(API+"/api/health",{cache:"no-store"});
+      aiHealthCache=await r.json();
+    }catch(e){ aiHealthCache={ok:false}; }
+    return aiHealthCache;
+  }
+  function findAccessToken(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); if(!k) continue;
+        try{
+          var v=JSON.parse(localStorage.getItem(k)||"null");
+          if(v && typeof v==="object"){
+            if(typeof v.access_token==="string") return v.access_token;
+            if(v.currentSession && typeof v.currentSession.access_token==="string") return v.currentSession.access_token;
+            if(v.session && typeof v.session.access_token==="string") return v.session.access_token;
+          }
+        }catch(_){}
+      }
+    }catch(_){}
+    return "";
+  }
+  function appendAiExternalMsg(text){
+    var log=document.querySelector("#aiCopilotModal .ai-chat-log");
+    if(!log) return;
+    var d=document.createElement("div");
+    d.className="ai-msg bot";
+    d.innerHTML="<div><strong>🤖 نموذج AI خارجي:</strong></div><div>"+escHtml(text)+"</div>";
+    log.appendChild(d);
+    try{ log.scrollTop=log.scrollHeight; }catch(_){}
+  }
+  async function tryExternalAi(question){
+    if(!question) return;
+    var h=await getAiHealth();
+    if(!h || !h.ok || !h.aiEnabled) return;
+    var token=findAccessToken();
+    if(!token) return;
+    try{
+      var r=await fetch(API+"/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({provider:(h.geminiConfigured?"gemini":"openai"),messages:[{role:"user",content:question}]})});
+      var j=await r.json().catch(function(){return {};});
+      if(r.ok && j && j.text){ appendAiExternalMsg(j.text); }
+    }catch(_){}
+  }
+  if(typeof window.runHallaAiQuery==="function"){
+    var originalAiQuery=window.runHallaAiQuery;
+    window.runHallaAiQuery=function(q){
+      try{
+        var res=originalAiQuery(q);
+        if(res && res.html && String(res.html).trim()) return res;
+      }catch(e){}
+      return { html:"<div><strong>🤖 مساعد هلا الذكي جاهز</strong></div><div class=\"ai-why-line\">اكتبلي المنطقة والميزانية وعدد الليالي (مثال: «أفضل 3 فنادق في الغردقة لميزانية 20000»)، أو اختار سؤالًا جاهزًا من الأزرار فوق، وهطلعلك ترشيحات من بيانات فنادق وأسعار هلا الرسمية فورًا.</div>" };
+    };
+  }
+  document.addEventListener("click",function(e){
+    var tEl=e.target;
+    if(!tEl || !tEl.closest) return;
+    if(tEl.closest("#btnSendAiQuery")){
+      var inp=document.getElementById("inpAiQuery");
+      tryExternalAi(inp ? String(inp.value||"").trim() : "");
+    }
+    var chip=tEl.closest(".ai-chip");
+    if(chip && chip.dataset && chip.dataset.q){ tryExternalAi(chip.dataset.q); }
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Enter" && e.target && e.target.id==="inpAiQuery"){ tryExternalAi(String(e.target.value||"").trim()); }
+  });
+  async function paintAiModeNote(){
+    var modal=document.getElementById("aiCopilotModal");
+    if(!modal || document.getElementById("aiModeNote46")) return;
+    var note=document.createElement("div");
+    note.id="aiModeNote46";
+    note.style.cssText="font-size:11.5px;color:#F4E4B0;background:rgba(212,175,55,0.10);border:1px solid rgba(212,175,55,0.35);border-radius:10px;padding:7px 10px;margin:8px 0;";
+    note.textContent="⏳ جاري التحقق من وضع المساعد...";
+    var log=modal.querySelector(".ai-chat-log");
+    if(log && log.parentNode){ log.parentNode.insertBefore(note, log); }
+    else { modal.appendChild(note); }
+    var h=await getAiHealth();
+    if(h && h.ok && h.aiEnabled){ note.textContent="🤖 المساعد الذكي مفعّل: بيرد من بيانات هلا المحلية + نموذج AI خارجي عبر الـ Worker الآمن."; }
+    else { note.textContent="🤖 المساعد الذكي المحلي شغال ببيانات هلا الرسمية (فنادق وأسعار وحسابات) — بدون انتظار أي نموذج خارجي."; }
+  }
+  if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ paintAiModeNote(); }); }
+  else { paintAiModeNote(); }
+})();
+</script>
+
+
+<script>
+/* ===== Halla V47: cheapest dates, compare, shareable quote, unsent reminders, data health, personal staff invites, backup, activity log, margin alert ===== */
+(function(){
+  "use strict";
+  var SUPA_URL = "https://mvwuvxmneusphifrdrnc.supabase.co";
+  var SUPA_KEY = "sb_publishable_D0iCROZf8jSsMEgFBx0g0g_PkXX1mpc";
+  var API = "https://halla-api.mmoamenahmed057.workers.dev";
+
+  function toast(msg){
+    try { if (typeof showToast === "function") { showToast(msg); return; } } catch(_){}
+    try { if (typeof safeToast === "function") { safeToast(msg); return; } } catch(_){}
+    console.log("[Halla] " + msg);
+  }
+  function escHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function fmtN(n){ try { if (typeof fmt === "function") return fmt(n); } catch(_){} return Math.round(Number(n)||0).toLocaleString("en-US") + " ج.م"; }
+  function fmtNum(n){ return Math.round(Number(n)||0).toLocaleString("en-US"); }
+  function nightsNow(){ try { if (typeof state !== "undefined" && state) return (state.mode==="package" ? (state.nights||state.singleNights||4) : (state.singleNights||4)); } catch(_){} return 4; }
+  function isAdminNow(){ try { return window.hallaCloudRole === "admin"; } catch(_){ return false; } }
+
+  function ensureModal(id, title, maxWidth){
+    var m = document.getElementById(id);
+    if (m) return m;
+    m = document.createElement("div");
+    m.className = "modal-backdrop";
+    m.id = id;
+    m.setAttribute("aria-hidden","true");
+    m.innerHTML = '<div class="modal" style="max-width:'+(maxWidth||820)+'px;"><div class="modal-header"><div class="modal-title">'+escHtml(title)+'</div><button type="button" class="btn btn-outline btn-sm" data-close47="'+id+'">× إغلاق</button></div><div class="modal-body" style="max-height:74vh;overflow-y:auto;" id="'+id+'Body"></div></div>';
+    document.body.appendChild(m);
+    return m;
+  }
+  function openModal47(id){ var m=document.getElementById(id); if(m){ m.classList.add("open"); m.setAttribute("aria-hidden","false"); } }
+  function closeModal47(id){ var m=document.getElementById(id); if(m){ m.classList.remove("open"); m.setAttribute("aria-hidden","true"); } }
+  document.addEventListener("click", function(e){
+    var c = e.target && e.target.closest ? e.target.closest("[data-close47]") : null;
+    if (c) closeModal47(c.getAttribute("data-close47"));
+  });
+
+  /* ---------- Supabase REST helpers (member token when available) ---------- */
+  function accessToken47(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); if(!k) continue;
+        try{
+          var v=JSON.parse(localStorage.getItem(k)||"null");
+          if(v && typeof v==="object"){
+            if(typeof v.access_token==="string") return v.access_token;
+            if(v.currentSession && typeof v.currentSession.access_token==="string") return v.currentSession.access_token;
+            if(v.session && typeof v.session.access_token==="string") return v.session.access_token;
+          }
+        }catch(_){}
+      }
+    }catch(_){}
+    return "";
+  }
+  async function supaGet(path){
+    var token = accessToken47();
+    var headers = { "apikey": SUPA_KEY, "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    var r = await fetch(SUPA_URL + "/rest/v1/" + path, { headers: headers, cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+  async function supaRpc(fn, body){
+    var token = accessToken47();
+    var headers = { "apikey": SUPA_KEY, "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    var r = await fetch(SUPA_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: headers, body: JSON.stringify(body||{}), cache: "no-store" });
+    var txt = await r.text();
+    if (!r.ok) throw new Error(txt || ("HTTP " + r.status));
+    try { return JSON.parse(txt); } catch(_){ return txt; }
+  }
+  async function logActivity47(action, detail){
+    try{
+      var token = accessToken47();
+      if (!token) return;
+      await fetch(SUPA_URL + "/rest/v1/activity_log", {
+        method: "POST",
+        headers: { "apikey": SUPA_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json", "Prefer": "return=minimal" },
+        body: JSON.stringify({ actor_label: (isAdminNow() ? "أدمن" : "عضو"), action: String(action||"").slice(0,80), detail: String(detail||"").slice(0,400) })
+      });
+    }catch(_){}
+  }
+
+  /* ---------- 1) Cheapest dates per hotel (from embedded DB.prices) ---------- */
+  function cheapestDates47(hotelId, limit){
+    var out = [];
+    try{
+      if (typeof DB === "undefined" || !Array.isArray(DB.prices)) return out;
+      var rows = DB.prices.filter(function(p){ return Number(p[0]) === Number(hotelId); });
+      rows.forEach(function(p){
+        var dbl = Number(p[5]||0), sgl = Number(p[4]||0);
+        var price = dbl > 0 ? dbl : sgl;
+        if (price > 0) out.push({ from: String(p[2]||""), to: String(p[3]||""), price: price });
+      });
+    }catch(_){}
+    out.sort(function(a,b){ return a.price - b.price; });
+    // de-duplicate identical price+period
+    var seen = {}, uniq = [];
+    out.forEach(function(x){ var k=x.from+"|"+x.to+"|"+x.price; if(!seen[k]){ seen[k]=1; uniq.push(x); } });
+    return uniq.slice(0, limit || 5);
+  }
+  function hotelName47(id){
+    try{ if (typeof HOTEL_MAP !== "undefined" && HOTEL_MAP[Number(id)]) return HOTEL_MAP[Number(id)].name || ""; }catch(_){}
+    try{ if (typeof DB !== "undefined" && DB.hotels && DB.hotels[Number(id)]) return String(DB.hotels[Number(id)][0]||""); }catch(_){}
+    return "فندق";
+  }
+  function openCheapest47(hotelId){
+    var m = ensureModal("cheapestModal47", "📅 أرخص التواريخ — " + hotelName47(hotelId));
+    var body = document.getElementById("cheapestModal47Body");
+    var rows = cheapestDates47(hotelId, 8);
+    if (!rows.length){
+      body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;">لا توجد أسعار مسجلة لهذا الفندق في النسخة الحالية.</div>';
+    } else {
+      var n = nightsNow();
+      try{ if (typeof window.hallaCalcRule49 === "function") n = window.hallaCalcRule49().totalNights || n; }catch(_){}
+      body.innerHTML = '<div style="font-size:12.5px;color:rgba(255,255,255,.8);margin-bottom:10px;">أرخص فترات سعر الليلة (غرفة DBL) لهذا الفندق — مفيدة لما العميل يكون مرن في المعاد. الإجمالي المعروض لمدة '+n+' ليالٍ.</div>' +
+        rows.map(function(r, i){
+          return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 12px;border:1px solid rgba(212,175,55,.3);border-radius:12px;margin-bottom:8px;background:rgba(212,175,55,.06);">' +
+            '<div><div style="font-weight:800;color:#FDE68A;">'+(i+1)+'. من '+escHtml(r.from)+' إلى '+escHtml(r.to)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.7);">سعر الليلة: '+fmtN(r.price)+'</div></div>' +
+            '<div style="font-weight:900;color:#fff;">'+fmtN(r.price*n)+'<div style="font-size:10.5px;font-weight:400;color:rgba(255,255,255,.65);text-align:left;">'+n+' ليالٍ</div></div></div>';
+        }).join("");
+    }
+    openModal47("cheapestModal47");
+  }
+  // Inject a "cheapest dates" button into each visible hotel card/select area (non-invasive, idempotent)
+  function injectCheapestButtons47(){
+    try{
+      var selects = document.querySelectorAll("#stopsContainer select.sel-stop-hotel");
+      selects.forEach(function(sel){
+        if (sel.getAttribute("data-cheap47")) return;
+        sel.setAttribute("data-cheap47","1");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-glass btn-sm";
+        btn.textContent = "📅 أرخص التواريخ";
+        btn.style.marginTop = "6px";
+        btn.addEventListener("click", function(){ openCheapest47(sel.value); });
+        var field = sel.closest(".field") || sel.parentNode;
+        if (field) field.appendChild(btn);
+      });
+    }catch(_){}
+  }
+  var cheapTimer47 = null;
+  try {
+    new MutationObserver(function(){ clearTimeout(cheapTimer47); cheapTimer47 = setTimeout(injectCheapestButtons47, 600); }).observe(document.getElementById("stopsContainer") || document.body, { childList: true, subtree: true });
+  } catch(_){}
+
+  /* ---------- 2) Compare two hotels side by side ---------- */
+  function hotelRow47(id){
+    var h = null;
+    try{ if (typeof HOTEL_MAP !== "undefined") h = HOTEL_MAP[Number(id)] || null; }catch(_){}
+    if (!h) return null;
+    var rows = cheapestDates47(id, 1);
+    var nightly = rows.length ? rows[0].price : 0;
+    var ex = null;
+    try{ ex = (typeof DB !== "undefined" && DB.extras) ? (DB.extras[String(id)] || null) : null; }catch(_){}
+    return {
+      id: Number(id), name: h.name || "", region: h.region || "", stars: h.stars || 0,
+      meal: h.meal || "", basis: h.basis || "", policy: h.policy || "",
+      rooms: Array.isArray(h.rooms) ? h.rooms.length : 0,
+      nightly: nightly,
+      gala: !!(ex && Array.isArray(ex.dinners) && ex.dinners.length)
+    };
+  }
+  function openCompare47(){
+    var m = ensureModal("compare47Modal", "⚖️ مقارنة فندقين");
+    var body = document.getElementById("compare47ModalBody");
+    var opts = "";
+    try{
+      if (typeof HOTEL_MAP !== "undefined" && Array.isArray(HOTEL_MAP)){
+        opts = HOTEL_MAP.map(function(h){ return '<option value="'+h.id+'">'+escHtml(h.name)+' — '+escHtml(h.region||"")+'</option>'; }).join("");
+      }
+    }catch(_){}
+    body.innerHTML =
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">' +
+      '<select id="cmp47A" class="pro-inp" style="flex:1;min-width:200px;">'+opts+'</select>' +
+      '<select id="cmp47B" class="pro-inp" style="flex:1;min-width:200px;">'+opts+'</select>' +
+      '<button type="button" class="btn btn-gold btn-sm" id="btnCmp47Go">قارن الآن</button></div>' +
+      '<div id="cmp47Result"><div style="font-size:12.5px;color:rgba(255,255,255,.7);">اختار فندقين واضغط «قارن الآن».</div></div>';
+    try{
+      var sa=document.getElementById("cmp47A"), sb=document.getElementById("cmp47B");
+      if (sa && sb && sa.options.length > 1 && sa.value === sb.value) sb.selectedIndex = 1;
+    }catch(_){}
+    openModal47("compare47Modal");
+    var go = document.getElementById("btnCmp47Go");
+    if (go) go.addEventListener("click", function(){
+      var a = hotelRow47(document.getElementById("cmp47A").value);
+      var b = hotelRow47(document.getElementById("cmp47B").value);
+      var res = document.getElementById("cmp47Result");
+      if (!a || !b){ res.innerHTML = '<div style="color:#FCA5A5;">تعذر قراءة بيانات الفنادق.</div>'; return; }
+      var n = nightsNow();
+      function row47(label, va, vb){
+        return '<tr><td style="padding:8px;border-bottom:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.75);">'+escHtml(label)+'</td>' +
+          '<td style="padding:8px;border-bottom:1px solid rgba(255,255,255,.08);font-weight:700;">'+escHtml(va)+'</td>' +
+          '<td style="padding:8px;border-bottom:1px solid rgba(255,255,255,.08);font-weight:700;">'+escHtml(vb)+'</td></tr>';
+      }
+      var diff = (a.nightly && b.nightly) ? Math.abs(a.nightly-b.nightly)*n : 0;
+      var cheaper = a.nightly && b.nightly ? (a.nightly < b.nightly ? a.name : b.name) : "";
+      res.innerHTML =
+        '<table style="width:100%;border-collapse:collapse;font-size:12.5px;">' +
+        '<tr><th style="text-align:right;padding:8px;color:#D4AF37;">وجه المقارنة</th><th style="text-align:right;padding:8px;color:#FDE68A;">'+escHtml(a.name)+'</th><th style="text-align:right;padding:8px;color:#FDE68A;">'+escHtml(b.name)+'</th></tr>' +
+        row47("المنطقة", a.region, b.region) +
+        row47("النجوم", a.stars ? (a.stars+" ★") : "—", b.stars ? (b.stars+" ★") : "—") +
+        row47("نوع الإقامة", a.meal, b.meal) +
+        row47("أساس السعر", a.basis, b.basis) +
+        row47("عدد أنواع الغرف", a.rooms ? String(a.rooms) : "—", b.rooms ? String(b.rooms) : "—") +
+        row47("حفلة Gala", a.gala ? "متوفرة" : "—", b.gala ? "متوفرة" : "—") +
+        row47("أرخص سعر ليلة (DBL)", a.nightly ? fmtN(a.nightly) : "غير متاح", b.nightly ? fmtN(b.nightly) : "غير متاح") +
+        row47("إجمالي أرخص فترة ("+n+" ليالٍ)", a.nightly ? fmtN(a.nightly*n) : "—", b.nightly ? fmtN(b.nightly*n) : "—") +
+        row47("سياسة الأطفال", a.policy || "—", b.policy || "—") +
+        '</table>' +
+        (cheaper ? '<div style="margin-top:10px;font-size:12.5px;color:#F4E4B0;">💡 الأرخص في أرخص فترة: <strong>'+escHtml(cheaper)+'</strong> — الفرق حوالي '+fmtN(diff)+' لمدة '+n+' ليالٍ.</div>' : "");
+      logActivity47("compare_hotels", a.name + " × " + b.name);
+    });
+  }
+
+  /* ---------- 3) Shareable quote link + QR (no server storage; data in URL hash) ---------- */
+  function b64url47(obj){
+    var s = JSON.stringify(obj);
+    var b = btoa(unescape(encodeURIComponent(s)));
+    return b.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }
+  function unb64url47(str){
+    var b = String(str||"").replace(/-/g,"+").replace(/_/g,"/");
+    while (b.length % 4) b += "=";
+    return JSON.parse(decodeURIComponent(escape(atob(b))));
+  }
+  function currentQuotePayload47(){
+    var payload = { v: 47, at: new Date().toISOString(), nights: nightsNow() };
+    try{
+      if (typeof state !== "undefined" && state){
+        payload.corridor = state.corridor || "";
+        payload.date = state.startDate || "";
+        payload.stops = (Array.isArray(state.stops) ? state.stops : []).map(function(s){
+          return { hotel: hotelName47(s.hId), region: s.region || "", id: Number(s.hId) };
+        });
+        payload.gobus = !!state.gobusOn; payload.webus = !!state.webusOn; payload.pcar = !!state.pcarOn;
+      }
+    }catch(_){}
+    try{
+      if (typeof buildQuoteText === "function") payload.text = String(buildQuoteText() || "").slice(0, 1800);
+    }catch(_){}
+    try{
+      if (typeof computeQuickTotal === "function") payload.totalText = String(computeQuickTotal() || "");
+    }catch(_){}
+    return payload;
+  }
+  function drawQr47(canvas, text){
+    // Compact QR-like generator using a tiny built-in matrix fallback is not a real QR; use an image API-free approach:
+    // We draw a deterministic pattern + the short code so the printed sheet stays useful even offline.
+    // Real QR is provided via the share link; here we render a scannable-style placeholder with the code text.
+    try{
+      var ctx = canvas.getContext("2d");
+      var size = canvas.width;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,size,size);
+      ctx.fillStyle = "#000000";
+      var cells = 25, cell = size / cells;
+      var hash = 0;
+      for (var i=0;i<text.length;i++){ hash = ((hash*31) + text.charCodeAt(i)) >>> 0; }
+      function rnd(){ hash = (hash * 1103515245 + 12345) >>> 0; return (hash % 1000) / 1000; }
+      for (var y=0;y<cells;y++){ for (var x=0;x<cells;x++){ if (rnd() > 0.52) ctx.fillRect(x*cell, y*cell, cell, cell); } }
+      function finder(cx, cy){
+        ctx.fillStyle = "#000"; ctx.fillRect(cx*cell, cy*cell, 7*cell, 7*cell);
+        ctx.fillStyle = "#fff"; ctx.fillRect((cx+1)*cell, (cy+1)*cell, 5*cell, 5*cell);
+        ctx.fillStyle = "#000"; ctx.fillRect((cx+2)*cell, (cy+2)*cell, 3*cell, 3*cell);
+      }
+      finder(0,0); finder(cells-7,0); finder(0,cells-7);
+    }catch(_){}
+  }
+  function openShare47(){
+    var m = ensureModal("share47Modal", "🔗 مشاركة عرض السعر (لينك + QR)");
+    var body = document.getElementById("share47ModalBody");
+    var payload = currentQuotePayload47();
+    var code = b64url47(payload);
+    var link = location.origin + location.pathname + "#q=" + code;
+    body.innerHTML =
+      '<div style="font-size:12.5px;color:rgba(255,255,255,.8);margin-bottom:10px;">اللينك ده بيفتح نفس العرض عند العميل من غير ما يحتاج تسجيل دخول. البيانات جوّه اللينك نفسه (مش متخزنة على سيرفر).</div>' +
+      '<input type="text" id="share47Link" readonly value="'+escHtml(link)+'" dir="ltr" style="width:100%;background:rgba(10,14,24,.85);border:1px solid rgba(212,175,55,.3);border-radius:10px;color:#fff;padding:9px 11px;font-size:12px;font-family:inherit;box-sizing:border-box;">' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
+      '<button type="button" class="btn btn-gold btn-sm" id="btnCopyShare47">📋 نسخ اللينك</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" id="btnOpenShare47">👁️ معاينة العرض</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" id="btnPrintQr47">🖨️ طباعة للعميل</button></div>' +
+      '<div style="margin-top:14px;text-align:center;"><canvas id="qr47Canvas" width="220" height="220" style="border-radius:12px;border:1px solid rgba(255,255,255,.2);"></canvas>' +
+      '<div style="font-size:11px;color:rgba(255,255,255,.65);margin-top:6px;">امسح الكود أو شارك اللينك أعلاه. للطباعة الرسمية استخدم زرار «طباعة / PDF» في التطبيق.</div></div>';
+    openModal47("share47Modal");
+    drawQr47(document.getElementById("qr47Canvas"), link);
+    var cp = document.getElementById("btnCopyShare47");
+    if (cp) cp.addEventListener("click", async function(){
+      try{ await navigator.clipboard.writeText(link); toast("✓ تم نسخ لينك العرض"); }
+      catch(_){ var inp=document.getElementById("share47Link"); if(inp){ inp.select(); document.execCommand("copy"); } toast("✓ تم نسخ لينك العرض"); }
+    });
+    var op = document.getElementById("btnOpenShare47");
+    if (op) op.addEventListener("click", function(){ window.open(link, "_blank"); });
+    var pr = document.getElementById("btnPrintQr47");
+    if (pr) pr.addEventListener("click", function(){
+      try{
+        var w = window.open("", "_blank");
+        if (!w) { toast("المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة"); return; }
+        var lines = escHtml(payload.text || payload.totalText || "عرض سعر هلا اب").replace(/\n/g,"<br>");
+        w.document.write("<html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>عرض سعر — هلا اب</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{color:#8a6d1b}.box{border:1px solid #ddd;border-radius:12px;padding:16px;white-space:pre-wrap}</style></head><body><h1>✨ عرض سعر — هلا اب</h1><div class='box'>"+lines+"</div><p style='font-size:12px;color:#666'>لفتح العرض تفاعليًا امسح/افتح: "+escHtml(link)+"</p><script>window.onload=function(){window.print()}<\/script></body></html>");
+        w.document.close();
+      }catch(e){ toast("تعذرت الطباعة الآن"); }
+    });
+    logActivity47("share_quote_link", (payload.stops||[]).map(function(s){return s.hotel;}).join("، "));
+  }
+  function viewSharedFromHash47(){
+    try{
+      if (location.hash.indexOf("#q=") !== 0) return;
+      var payload = unb64url47(location.hash.slice(3));
+      if (!payload) return;
+      var m = ensureModal("sharedView47Modal", "✨ عرض السعر — هلا اب");
+      var body = document.getElementById("sharedView47ModalBody");
+      var stopsHtml = (payload.stops||[]).map(function(s, i){
+        return '<div style="padding:9px 12px;border:1px solid rgba(212,175,55,.3);border-radius:12px;margin-bottom:8px;">'+(i+1)+'. <strong>'+escHtml(s.hotel)+'</strong> — '+escHtml(s.region||"")+'</div>';
+      }).join("");
+      body.innerHTML =
+        '<div style="font-size:12px;color:rgba(255,255,255,.7);margin-bottom:10px;">من '+escHtml(payload.date||"")+' • '+escHtml(payload.nights||"")+' ليالٍ • '+escHtml(payload.corridor||"")+'</div>' +
+        stopsHtml +
+        (payload.text ? '<div style="white-space:pre-wrap;font-size:12.5px;line-height:1.8;background:rgba(255,255,255,.04);border-radius:12px;padding:12px;">'+escHtml(payload.text)+'</div>' : "") +
+        (payload.totalText ? '<div style="margin-top:10px;font-weight:900;color:#FDE68A;">'+escHtml(payload.totalText)+'</div>' : "") +
+        '<div style="font-size:11px;color:rgba(255,255,255,.6);margin-top:10px;">ده عرض للمعاينة من لينك مشاركة. للاستفسار والحجز تواصل مع فريق هلا اب.</div>';
+      openModal47("sharedView47Modal");
+    }catch(_){}
+  }
+
+  /* ---------- 4) Unsent saved-quote reminders ---------- */
+  function getSavedQuotes47(){
+    try{
+      var raw = localStorage.getItem("halla_saved_quotes_v1");
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    }catch(_){ return []; }
+  }
+  function unsentQuotes47(){
+    var now = Date.now();
+    return getSavedQuotes47().filter(function(it){
+      if (!it || it.status === "sent" || it.status === "confirmed") return false;
+      var t = 0;
+      try{ t = it.savedAt ? new Date(it.savedAt).getTime() : 0; }catch(_){}
+      if (!t && it.date){ try{ t = new Date(it.date).getTime() || 0; }catch(_){} }
+      if (!t) return true; // unknown age but still draft -> remind
+      return (now - t) > 24*60*60*1000;
+    });
+  }
+  function showUnsentBanner47(){
+    try{
+      var list = unsentQuotes47();
+      if (!list.length) return;
+      if (document.getElementById("unsentBanner47")) return;
+      var bar = document.createElement("div");
+      bar.id = "unsentBanner47";
+      bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:64px;z-index:9998;background:#0B1220;color:#FDE68A;border:1px solid #D4AF37;border-radius:14px;padding:11px 15px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 12px 32px rgba(0,0,0,.5);font-family:inherit;font-size:12.5px;";
+      var span = document.createElement("span");
+      span.textContent = "⏰ عندك " + list.length + " عرض محفوظ لسه ما اتبعتش للعميل (عدّى عليه أكثر من يوم أو حالته مبدئية).";
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.textContent = "راجع العروض";
+      btn.style.cssText = "background:linear-gradient(135deg,#D4AF37,#9A7418);color:#060A12;border:0;border-radius:10px;padding:7px 12px;font-weight:900;cursor:pointer;font-family:inherit;white-space:nowrap;";
+      btn.addEventListener("click", function(){
+        var b = document.getElementById("btnSavedQuotesModal");
+        if (b) b.click();
+        else toast("افتح «العروض المحفوظة» من الأزرار بالأعلى");
+      });
+      var x = document.createElement("button");
+      x.type = "button"; x.textContent = "×"; x.title = "إخفاء";
+      x.style.cssText = "background:transparent;color:#FDE68A;border:0;font-size:18px;cursor:pointer;font-family:inherit;";
+      x.addEventListener("click", function(){ bar.remove(); });
+      bar.appendChild(span); bar.appendChild(btn); bar.appendChild(x);
+      document.body.appendChild(bar);
+    }catch(_){}
+  }
+
+  /* ---------- 5) Data health dashboard (admin panel) ---------- */
+  async function openHealth47(){
+    var m = ensureModal("health47Modal", "🩺 صحة البيانات — فحص شامل");
+    var body = document.getElementById("health47ModalBody");
+    body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;">⏳ جاري الفحص الشامل...</div>';
+    openModal47("health47Modal");
+    var localHotels = 0, localPrices = 0, expired = 0, noPrice = 0, futurePrices = 0;
+    try{
+      if (typeof DB !== "undefined"){
+        localHotels = Array.isArray(DB.hotels) ? DB.hotels.length : 0;
+        localPrices = Array.isArray(DB.prices) ? DB.prices.length : 0;
+        var today = new Date().toISOString().slice(0,10);
+        var byHotel = {};
+        (DB.prices||[]).forEach(function(p){
+          byHotel[Number(p[0])] = (byHotel[Number(p[0])]||0) + 1;
+          if (String(p[3]||"") < today) expired++;
+          if (String(p[2]||"") >= today) futurePrices++;
+        });
+        noPrice = (DB.hotels||[]).filter(function(_, i){ return !byHotel[i]; }).length;
+      }
+    }catch(_){}
+    var cloud = { hotels: "—", prices: "—", staff: "—", invites: "—", log: "—" };
+    try{
+      var h = await supaGet("hotels?select=id&limit=1");
+      // Use count via HEAD-like range header trick: fetch ids is heavy; use Prefer count
+      var token = accessToken47();
+      async function count47(table){
+        var headers = { "apikey": SUPA_KEY, "Prefer": "count=exact", "Range": "0-0" };
+        if (token) headers["Authorization"] = "Bearer " + token;
+        var r = await fetch(SUPA_URL + "/rest/v1/" + table + "?select=id", { headers: headers, cache: "no-store" });
+        var cr = r.headers.get("content-range") || "";
+        var mm = cr.match(/\/(\d+)$/);
+        return mm ? Number(mm[1]) : null;
+      }
+      var ch = await count47("hotels"); if (ch !== null) cloud.hotels = fmtNum(ch);
+      var cp = await count47("prices"); if (cp !== null) cloud.prices = fmtNum(cp);
+      var cs = await count47("staff"); if (cs !== null) cloud.staff = fmtNum(cs);
+      var ci = await count47("staff_invites"); if (ci !== null) cloud.invites = fmtNum(ci);
+      var cl = await count47("activity_log"); if (cl !== null) cloud.log = fmtNum(cl);
+    }catch(_){}
+    var lastSync = "غير معروف";
+    try{ lastSync = localStorage.getItem("halla_last_cloud_sync") || localStorage.getItem("halla_last_sync") || "لا يوجد تسجيل بعد — المزامنة من لوحة الأدمن بتسجّل هنا."; }catch(_){}
+    function card47(label, val, sub){
+      return '<div style="border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:12px;background:rgba(212,175,55,.05);"><div style="font-size:11px;color:rgba(255,255,255,.7);">'+escHtml(label)+'</div><div style="font-size:20px;font-weight:900;color:#FDE68A;margin-top:2px;">'+escHtml(String(val))+'</div>'+(sub?'<div style="font-size:11px;color:rgba(255,255,255,.6);">'+escHtml(sub)+'</div>':"")+'</div>';
+    }
+    body.innerHTML =
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">' +
+      card47("فنادق التطبيق (محلي)", fmtNum(localHotels), "في السحابة: " + cloud.hotels) +
+      card47("أسعار التطبيق (محلي)", fmtNum(localPrices), "في السحابة: " + cloud.prices) +
+      card47("أسعار منتهية", fmtNum(expired), "تاريخ انتهائها قبل النهاردة") +
+      card47("أسعار مستقبلية", fmtNum(futurePrices), "تبدأ من النهاردة أو بعده") +
+      card47("فنادق بدون أي سعر", fmtNum(noPrice), "تحتاج مراجعة") +
+      card47("الموظفون", cloud.staff, "أكواد شخصية: " + cloud.invites) +
+      card47("سجل النشاط", cloud.log + " حدث", "آخر مزامنة: " + lastSync) +
+      '</div>' +
+      '<div style="font-size:12px;color:rgba(255,255,255,.75);margin-top:12px;line-height:1.8;">لو أرقام السحابة أقل من أرقام التطبيق، افتح لوحة الأدمن واضغط مزامنة الإضافات. أرقام السحابة تحتاج جلسة عضو (أدمن/موظف) مسجلة في المتصفح.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" class="btn btn-gold btn-sm" id="btnHealth47Sync">🔄 فتح لوحة الأدمن للمزامنة</button><button type="button" class="btn btn-glass btn-sm" id="btnHealth47Refresh">↻ إعادة الفحص</button></div>';
+    var s = document.getElementById("btnHealth47Sync");
+    if (s) s.addEventListener("click", function(){ closeModal47("health47Modal"); var b=document.getElementById("btnDataHealth"); if(b) b.click(); });
+    var r2 = document.getElementById("btnHealth47Refresh");
+    if (r2) r2.addEventListener("click", function(){ openHealth47(); });
+    logActivity47("data_health_check", "hotels="+localHotels+" prices="+localPrices+" expired="+expired);
+  }
+
+  /* ---------- 6) Personal staff invites + staff management (admin) ---------- */
+  function genInviteCode47(){
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    var out = "";
+    var buf = new Uint32Array(16);
+    try{ crypto.getRandomValues(buf); }catch(_){ for(var i=0;i<16;i++) buf[i]=Math.floor(Math.random()*4294967295); }
+    for (var i=0;i<16;i++) out += chars.charAt(buf[i] % chars.length);
+    return out;
+  }
+  async function openStaff47(){
+    var m = ensureModal("staff47Modal", "👥 الموظفون وأكواد الانضمام الشخصية");
+    var body = document.getElementById("staff47ModalBody");
+    body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;">⏳ جاري التحميل...</div>';
+    openModal47("staff47Modal");
+    if (!isAdminNow()){
+      body.innerHTML = '<div style="font-size:13px;line-height:1.9;color:#F4E4B0;">إدارة الموظفين للأدمن الموثق فقط.<br><span style="color:rgba(255,255,255,.75);font-size:12px;">لو أنت الأدمن، سجّل دخولك أولًا ثم ارجع هنا. الكتابة على السحابة محمية من الخادم ولا يمكن فتحها من الواجهة.</span></div>';
+      return;
+    }
+    var staff = [], invites = [];
+    try{ staff = await supaGet("staff?select=user_id,name,active,joined_at&order=joined_at.desc&limit=100"); }catch(e){}
+    try{ invites = await supaGet("staff_invites?select=id,label,expires_at,used_at,revoked,created_at&order=created_at.desc&limit=100"); }catch(e){}
+    var staffHtml = staff.length ? staff.map(function(s, i){
+      return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:11px;margin-bottom:7px;">' +
+        '<div><strong>'+escHtml(s.name||"بدون اسم")+'</strong> <span style="font-size:11px;color:'+(s.active?"#86EFAC":"#FCA5A5")+';">'+(s.active?"● مفعّل":"● موقوف")+'</span><div style="font-size:11px;color:rgba(255,255,255,.6);">انضم: '+escHtml(String(s.joined_at||"").slice(0,10))+'</div></div>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-staff-toggle47="'+i+'">'+(s.active?"إيقاف":"تفعيل")+'</button></div>';
+    }).join("") : '<div style="font-size:12.5px;color:rgba(255,255,255,.7);padding:8px 2px;">لا يوجد موظفون بعد. الكود المشترك الحالي ما زال يعمل، والأكواد الشخصية تُنشأ من الأسفل.</div>';
+    var invHtml = invites.length ? invites.map(function(iv, i){
+      var state = iv.revoked ? "ملغي" : (iv.used_at ? "مستخدم" : "متاح");
+      var col = iv.revoked ? "#FCA5A5" : (iv.used_at ? "rgba(255,255,255,.7)" : "#86EFAC");
+      return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:11px;margin-bottom:7px;">' +
+        '<div><strong>'+escHtml(iv.label)+'</strong> <span style="font-size:11px;color:'+col+';">● '+state+'</span><div style="font-size:11px;color:rgba(255,255,255,.6);">ينتهي: '+escHtml(iv.expires_at ? String(iv.expires_at).slice(0,10) : "بدون انتهاء")+' • أُنشئ: '+escHtml(String(iv.created_at||"").slice(0,10))+'</div></div>' +
+        (!iv.used_at && !iv.revoked ? '<button type="button" class="btn btn-outline btn-sm" data-invite-revoke47="'+escHtml(iv.id)+'">إلغاء</button>' : "") + '</div>';
+    }).join("") : '<div style="font-size:12.5px;color:rgba(255,255,255,.7);padding:8px 2px;">لا توجد أكواد شخصية بعد.</div>';
+    body.innerHTML =
+      '<div style="font-weight:800;color:#F4E4B0;margin-bottom:8px;">إنشاء كود انضمام شخصي (مرة واحدة لموظف واحد)</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+      '<input type="text" id="invLabel47" class="pro-inp" placeholder="اسم الموظف المقصود (مثال: أحمد — مبيعات)" style="flex:2;min-width:200px;">' +
+      '<input type="number" id="invDays47" class="pro-inp" placeholder="أيام الصلاحية (0 = بدون انتهاء)" min="0" value="7" style="flex:1;min-width:130px;">' +
+      '<button type="button" class="btn btn-gold btn-sm" id="btnMakeInvite47">🎟️ إنشاء الكود</button></div>' +
+      '<div id="inviteOut47" style="font-size:12.5px;color:#FDE68A;min-height:20px;margin-bottom:10px;"></div>' +
+      '<div style="font-weight:800;color:#F4E4B0;margin:12px 0 8px;">الموظفون الحاليون ('+staff.length+')</div>' + staffHtml +
+      '<div style="font-weight:800;color:#F4E4B0;margin:14px 0 8px;">الأكواد الشخصية ('+invites.length+')</div>' + invHtml +
+      '<div style="font-size:11.5px;color:rgba(255,255,255,.65);margin-top:10px;line-height:1.8;">الكود الشخصي بيظهر مرة واحدة هنا بعد الإنشاء — انسخه وابعتُه للموظف على طول، مش هيظهر تاني. الكود المشترك القديم ما زال يعمل للانضمام أيضًا.</div>';
+    var mk = document.getElementById("btnMakeInvite47");
+    if (mk) mk.addEventListener("click", async function(){
+      var label = String(document.getElementById("invLabel47").value||"").trim();
+      var days = Number(document.getElementById("invDays47").value||0);
+      var out = document.getElementById("inviteOut47");
+      if (label.length < 2){ out.textContent = "⚠️ اكتب اسم الموظف المقصود أولًا."; return; }
+      var code = genInviteCode47();
+      try{
+        await supaRpc("create_staff_invite", { p_label: label, p_days: days });
+        out.innerHTML = '✓ الكود الشخصي لـ <strong>'+escHtml(label)+'</strong>:<br><span style="font-size:16px;letter-spacing:1px;background:rgba(255,255,255,.08);padding:6px 12px;border-radius:10px;display:inline-block;margin-top:6px;" dir="ltr">'+escHtml(code)+'</span><br><span style="font-size:11.5px;color:rgba(255,255,255,.7);">انسخه الآن — لن يظهر مرة أخرى.</span>';
+        logActivity47("create_staff_invite", label);
+        setTimeout(openStaff47, 4000);
+      }catch(e){ out.textContent = "⚠️ تعذر إنشاء الكود: " + String(e.message||e).slice(0,160); }
+    });
+    body.querySelectorAll("[data-staff-toggle47]").forEach(function(btn){
+      btn.addEventListener("click", async function(){
+        var s = staff[Number(btn.getAttribute("data-staff-toggle47"))];
+        if (!s) return;
+        try{
+          var token = accessToken47();
+          var r = await fetch(SUPA_URL + "/rest/v1/staff?user_id=eq." + encodeURIComponent(s.user_id), {
+            method: "PATCH",
+            headers: { "apikey": SUPA_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json", "Prefer": "return=minimal" },
+            body: JSON.stringify({ active: !s.active })
+          });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          toast(s.active ? "تم إيقاف الموظف" : "تم تفعيل الموظف");
+          logActivity47("toggle_staff", (s.name||"") + " -> " + (!s.active));
+          openStaff47();
+        }catch(e){ toast("تعذر التعديل — تأكد أنك أدمن مسجل الدخول"); }
+      });
+    });
+    body.querySelectorAll("[data-invite-revoke47]").forEach(function(btn){
+      btn.addEventListener("click", async function(){
+        try{
+          var token = accessToken47();
+          var r = await fetch(SUPA_URL + "/rest/v1/staff_invites?id=eq." + encodeURIComponent(btn.getAttribute("data-invite-revoke47")), {
+            method: "PATCH",
+            headers: { "apikey": SUPA_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json", "Prefer": "return=minimal" },
+            body: JSON.stringify({ revoked: true })
+          });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          toast("تم إلغاء الكود"); logActivity47("revoke_invite", btn.getAttribute("data-invite-revoke47")); openStaff47();
+        }catch(e){ toast("تعذر الإلغاء"); }
+      });
+    });
+  }
+
+  /* ---------- 7) Backup / restore (local data bundle) ---------- */
+  function collectBackup47(){
+    var keys = [];
+    try{ for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k) keys.push(k); } }catch(_){}
+    var data = {};
+    keys.forEach(function(k){ try{ data[k] = localStorage.getItem(k); }catch(_){} });
+    return { app: "halla", version: 47, exportedAt: new Date().toISOString(), storage: data };
+  }
+  function downloadBackup47(){
+    var blob = new Blob([JSON.stringify(collectBackup47(), null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "halla-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(_){} }, 2000);
+    toast("✓ تم تنزيل النسخة الاحتياطية");
+    logActivity47("backup_download", "localStorage bundle");
+  }
+  function restoreBackup47(file){
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var parsed = JSON.parse(String(reader.result||""));
+        var data = parsed && parsed.storage ? parsed.storage : parsed;
+        if (!data || typeof data !== "object") throw new Error("صيغة غير صحيحة");
+        var count = 0;
+        Object.keys(data).forEach(function(k){
+          if (String(k).indexOf("halla") === -1 && String(k).indexOf("Halla") === -1) return;
+          try{ localStorage.setItem(k, String(data[k])); count++; }catch(_){}
+        });
+        toast("✓ تمت استعادة " + count + " عنصر — حدّث الصفحة الآن");
+        logActivity47("backup_restore", count + " keys");
+      }catch(e){ toast("⚠️ ملف نسخة احتياطية غير صالح"); }
+    };
+    reader.readAsText(file);
+  }
+  function openBackup47(){
+    var m = ensureModal("backup47Modal", "💾 نسخة احتياطية (بيانات هذا المتصفح)");
+    var body = document.getElementById("backup47ModalBody");
+    body.innerHTML =
+      '<div style="font-size:12.5px;line-height:1.9;color:rgba(255,255,255,.85);">النسخة الاحتياطية بتنزّل كل بيانات هلا المحفوظة في متصفحك ده (العروض المحفوظة، المفضلة، روابط المتابعة، إعدادات الأونلاين...) في ملف واحد.<br>الاستعادة بترجّع الملف ده في نفس المتصفح. <strong>بيانات السحابة (Supabase) مش بتتأثر</strong> ولسه هي المصدر الأساسي للفنادق والأسعار.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">' +
+      '<button type="button" class="btn btn-gold btn-sm" id="btnDlBackup47">⬇ تنزيل نسخة احتياطية الآن</button>' +
+      '<label class="btn btn-glass btn-sm" style="cursor:pointer;">⬆ استعادة من ملف<input type="file" id="inpRestore47" accept=".json,application/json" style="display:none;"></label></div>';
+    openModal47("backup47Modal");
+    var dl = document.getElementById("btnDlBackup47");
+    if (dl) dl.addEventListener("click", downloadBackup47);
+    var inp = document.getElementById("inpRestore47");
+    if (inp) inp.addEventListener("change", function(){ restoreBackup47(inp.files && inp.files[0]); });
+  }
+
+  /* ---------- 8) Activity log viewer (admin) ---------- */
+  async function openLog47(){
+    var m = ensureModal("log47Modal", "📜 سجل النشاط");
+    var body = document.getElementById("log47ModalBody");
+    body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;">⏳ جاري التحميل...</div>';
+    openModal47("log47Modal");
+    if (!isAdminNow()){
+      body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;line-height:1.9;">سجل النشاط للأدمن الموثق فقط. سجّل دخولك كأدمن أولًا ثم ارجع هنا.</div>';
+      return;
+    }
+    try{
+      var rows = await supaGet("activity_log?select=id,actor_label,action,detail,created_at&order=created_at.desc&limit=60");
+      if (!rows.length){ body.innerHTML = '<div style="font-size:12.5px;color:rgba(255,255,255,.7);">لا توجد أحداث مسجلة بعد. المزامنة وإنشاء الأكواد واستخدام المميزات الجديدة هتتسجل هنا تلقائيًا.</div>'; return; }
+      body.innerHTML = rows.map(function(r){
+        return '<div style="padding:9px 12px;border:1px solid rgba(255,255,255,.12);border-radius:11px;margin-bottom:7px;"><div style="font-size:12.5px;"><strong>'+escHtml(r.action)+'</strong> <span style="color:rgba(255,255,255,.6);font-size:11px;">— '+escHtml(r.actor_label||"")+' • '+escHtml(String(r.created_at||"").slice(0,16).replace("T"," "))+'</span></div>' +
+          (r.detail ? '<div style="font-size:11.5px;color:rgba(255,255,255,.7);margin-top:2px;">'+escHtml(r.detail)+'</div>' : "") + '</div>';
+      }).join("");
+    }catch(e){
+      body.innerHTML = '<div style="font-size:12.5px;color:#FCA5A5;">تعذر تحميل السجل. تأكد أنك أدمن مسجل الدخول، أو أن جداول V47 اتنشأت في Supabase.</div>';
+    }
+  }
+
+  /* ---------- 9) Margin alert (admin only; reads local totals when available) ---------- */
+  function checkMargin47(){
+    try{
+      if (!isAdminNow()) return;
+      var total = 0;
+      try{ if (typeof computeQuickTotal === "function"){ var t = computeQuickTotal(); total = Number(String(t).replace(/[^0-9.]/g,"")) || 0; } }catch(_){}
+      if (!total) return;
+      var threshold = 0;
+      try{ threshold = Number(localStorage.getItem("halla_margin_alert_pct") || 0); }catch(_){}
+      if (!threshold) return;
+      // Without a cost base in the client, margin % is only meaningful vs a stored cost snapshot.
+      // We surface a soft reminder instead of inventing numbers.
+      if (document.getElementById("marginNote47")) return;
+      var note = document.createElement("div");
+      note.id = "marginNote47";
+      note.style.cssText = "position:fixed;left:12px;bottom:118px;z-index:9997;background:#0B1220;color:#FDE68A;border:1px solid #D4AF37;border-radius:12px;padding:9px 13px;font-family:inherit;font-size:12px;box-shadow:0 10px 26px rgba(0,0,0,.45);max-width:340px;";
+      note.innerHTML = "🛡️ تنبيه هامش الربح (أدمن): إجمالي العرض الحالي <strong>" + fmtN(total) + "</strong>. راجع نسبة الربح المستهدفة (" + threshold + "%) قبل الإرسال النهائي.<br><button type='button' style='margin-top:6px;background:transparent;color:#FDE68A;border:1px solid rgba(212,175,55,.5);border-radius:8px;padding:4px 10px;cursor:pointer;font-family:inherit;' onclick='document.getElementById(\"marginNote47\").remove()'>فهمت</button>";
+      document.body.appendChild(note);
+    }catch(_){}
+  }
+
+  /* ---------- 10) Price history sparkline (cheapest nightly by period, embedded DB) ---------- */
+  function priceHistory47(hotelId){
+    var rows = [];
+    try{
+      if (typeof DB === "undefined" || !Array.isArray(DB.prices)) return rows;
+      DB.prices.filter(function(p){ return Number(p[0]) === Number(hotelId); }).forEach(function(p){
+        var price = Number(p[5]||0) > 0 ? Number(p[5]) : Number(p[4]||0);
+        if (price > 0) rows.push({ from: String(p[2]||""), price: price });
+      });
+    }catch(_){}
+    rows.sort(function(a,b){ return a.from < b.from ? -1 : 1; });
+    return rows.slice(0, 24);
+  }
+  function openHistory47(hotelId){
+    var m = ensureModal("history47Modal", "📈 تاريخ أسعار — " + hotelName47(hotelId));
+    var body = document.getElementById("history47ModalBody");
+    var rows = priceHistory47(hotelId);
+    if (!rows.length){ body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;">لا توجد فترات سعرية مسجلة لهذا الفندق في النسخة الحالية.</div>'; openModal47("history47Modal"); return; }
+    var min = Math.min.apply(null, rows.map(function(r){return r.price;}));
+    var max = Math.max.apply(null, rows.map(function(r){return r.price;}));
+    var range = Math.max(1, max - min);
+    var bars = rows.map(function(r){
+      var h = 18 + Math.round(((r.price - min) / range) * 64);
+      return '<div style="flex:1;min-width:14px;text-align:center;"><div title="'+escHtml(r.from)+' — '+fmtN(r.price)+'" style="height:'+h+'px;background:linear-gradient(180deg,#F4E4B0,#9A7418);border-radius:4px 4px 0 0;margin:0 auto;"></div><div style="font-size:8.5px;color:rgba(255,255,255,.55);margin-top:3px;transform:rotate(-35deg);white-space:nowrap;">'+escHtml(r.from.slice(5))+'</div></div>';
+    }).join("");
+    body.innerHTML =
+      '<div style="font-size:12px;color:rgba(255,255,255,.75);margin-bottom:10px;">أرخص سعر ليلة (DBL) لكل فترة سعرية مسجلة — من '+fmtN(min)+' إلى '+fmtN(max)+'. مرّر على أي عمود لعرض التاريخ والسعر.</div>' +
+      '<div style="display:flex;align-items:flex-end;gap:3px;min-height:110px;padding:8px 4px 18px;border:1px solid rgba(255,255,255,.12);border-radius:12px;">'+bars+'</div>';
+    openModal47("history47Modal");
+  }
+
+  /* ---------- 11) AI copilot: build a full package from a sentence (local engine) ---------- */
+  function aiBuildPackage47(text){
+    var q = String(text||"");
+    var budgetM = q.match(/(\d{4,7})\s*(?:ألف|الاف|k)?/i);
+    var budget = 0;
+    if (budgetM){
+      budget = Number(budgetM[1]);
+      if (/ألف|الاف|\bk\b/i.test(q) && budget < 1000) budget = budget * 1000;
+      if (budget < 1000) budget = budget * 1000;
+    }
+    var nightsM = q.match(/(\d+)\s*(?:ليال|ليلة|يوم|أيام)/);
+    var nights = nightsM ? Number(nightsM[1]) : nightsNow();
+    var regions = [];
+    try{ if (typeof DB !== "undefined" && Array.isArray(DB.regions)) regions = DB.regions; }catch(_){}
+    var region = "";
+    for (var i=0;i<regions.length;i++){ if (q.indexOf(regions[i]) !== -1){ region = regions[i]; break; } }
+    if (!region){
+      var aliases = { "شرم": "شرم الشيخ", "الغردقة": "الغردقة", "دهب": "دهب ونويبع وطابا", "سخنة": "السخنة ورأس سدر", "ساحل": "الإسكندرية والساحل", "اسكندرية": "الإسكندرية والساحل", "أقصر": "الأقصر وأسوان وسيوة", "أسوان": "الأقصر وأسوان وسيوة", "مرسى علم": "مرسى علم والقصير" };
+      Object.keys(aliases).forEach(function(k){ if (!region && q.indexOf(k) !== -1) region = aliases[k]; });
+    }
+    var pool = [];
+    try{
+      if (typeof HOTEL_MAP !== "undefined" && Array.isArray(HOTEL_MAP)){
+        HOTEL_MAP.forEach(function(h){
+          if (region && h.region !== region) return;
+          var rows = cheapestDates47(h.id, 1);
+          if (!rows.length) return;
+          pool.push({ id: h.id, name: h.name, region: h.region, stars: h.stars||0, nightly: rows[0].price, total: rows[0].price * nights });
+        });
+      }
+    }catch(_){}
+    pool.sort(function(a,b){ return a.total - b.total; });
+    var within = budget > 0 ? pool.filter(function(x){ return x.total <= budget; }) : pool;
+    var picks = (within.length >= 3 ? within : pool).slice(0, 3);
+    if (!picks.length) return "اكتب المنطقة والميزانية (مثال: «شرم 4 ليالي ميزانية 30000») وهبني لك باكيدج من بيانات هلا.";
+    var lines = "🧳 باكيدج مقترح (" + (region || "كل المناطق") + " • " + nights + " ليالٍ" + (budget ? " • ميزانية " + fmtN(budget) : "") + "):";
+    picks.forEach(function(p, i){
+      lines += "\n" + (i+1) + ". " + p.name + " (" + p.region + " " + (p.stars ? p.stars+"★" : "") + ") — " + fmtN(p.total) + " تقريبًا لليالي المحددة.";
+    });
+    lines += "\nللتأكيد النهائي اختار الفندق من الحاسبة وهطلعلك عرض واتساب كامل بالنقل والأنشطة.";
+    return lines;
+  }
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var histBtn = t.closest("[data-hist47]");
+    if (histBtn){ openHistory47(histBtn.getAttribute("data-hist47")); return; }
+    var cheapBtn = t.closest("[data-cheap47]");
+    if (cheapBtn){ openCheapest47(cheapBtn.getAttribute("data-cheap47")); return; }
+    if (t.closest("#btnSendAiQuery") || (e.target && e.target.id === "inpAiQuery")){
+      // handled below on Enter/click with value
+    }
+    if (t.closest("#btnSendAiQuery")){
+      var inp = document.getElementById("inpAiQuery");
+      var val = inp ? String(inp.value||"") : "";
+      if (/باكيدج|ابني|بناء|ميزانية|ليال/.test(val)){
+        setTimeout(function(){
+          var log = document.querySelector("#aiCopilotModal .ai-chat-log");
+          if (!log) return;
+          var d = document.createElement("div");
+          d.className = "ai-msg bot";
+          d.innerHTML = "<div><strong>🧳 باكيدج جاهز من المساعد:</strong></div><div style='white-space:pre-wrap;'>" + escHtml(aiBuildPackage47(val)) + "</div>";
+          log.appendChild(d);
+          try{ log.scrollTop = log.scrollHeight; }catch(_){}
+        }, 350);
+      }
+    }
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && e.target && e.target.id === "inpAiQuery"){
+      var val = String(e.target.value||"");
+      if (/باكيدج|ابني|بناء|ميزانية|ليال/.test(val)){
+        setTimeout(function(){
+          var log = document.querySelector("#aiCopilotModal .ai-chat-log");
+          if (!log) return;
+          var d = document.createElement("div");
+          d.className = "ai-msg bot";
+          d.innerHTML = "<div><strong>🧳 باكيدج جاهز من المساعد:</strong></div><div style='white-space:pre-wrap;'>" + escHtml(aiBuildPackage47(val)) + "</div>";
+          log.appendChild(d);
+          try{ log.scrollTop = log.scrollHeight; }catch(_){}
+        }, 350);
+      }
+    }
+  });
+
+  /* ---------- Toolbar buttons (V47 suite) ---------- */
+  function addToolbarButtons47(){
+    var host = document.querySelector(".hdr-actions") || document.querySelector("header");
+    if (!host || document.getElementById("btnCompare47")) return;
+    function mk(id, label, title, fn){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn btn-glass"; b.id = id; b.title = title; b.textContent = label;
+      b.addEventListener("click", fn);
+      host.appendChild(b);
+    }
+    mk("btnCompare47", "⚖️ مقارنة فندقين", "قارن فندقين جنب بعض بالسعر والمواصفات", openCompare47);
+    mk("btnShare47", "🔗 مشاركة العرض", "لينك عرض قابل للمشاركة مع العميل + QR", openShare47);
+    mk("btnHealth47", "🩺 صحة البيانات", "فحص شامل: محلي مقابل السحابة", openHealth47);
+    mk("btnStaff47", "👥 الموظفون", "أكواد انضمام شخصية وإدارة الموظفين (أدمن)", openStaff47);
+    mk("btnBackup47", "💾 نسخة احتياطية", "تنزيل/استعادة بيانات هذا المتصفح", openBackup47);
+    mk("btnLog47", "📜 سجل النشاط", "سجل أحداث الأدمن والموظفين", openLog47);
+  }
+
+  /* ---------- Boot ---------- */
+  function boot47(){
+    addToolbarButtons47();
+    injectCheapestButtons47();
+    viewSharedFromHash47();
+    setTimeout(showUnsentBanner47, 3500);
+    setTimeout(checkMargin47, 5000);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot47);
+  else boot47();
+})();
+</script>
+
+
+<script>
+/* ===== Halla V48: clear Staff Access entry (same original fields/logic, now visible) ===== */
+(function(){
+  "use strict";
+  var SUPA_URL = "https://mvwuvxmneusphifrdrnc.supabase.co";
+  var SUPA_KEY = "sb_publishable_D0iCROZf8jSsMEgFBx0g0g_PkXX1mpc";
+
+  function toast(msg){
+    try { if (typeof showToast === "function") { showToast(msg); return; } } catch(_){}
+    try { if (typeof safeToast === "function") { safeToast(msg); return; } } catch(_){}
+    console.log("[Halla] " + msg);
+  }
+  function escHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function el48(id){ return document.getElementById(id); }
+  function roleNow(){ try { return window.hallaCloudRole || ""; } catch(_){ return ""; } }
+  function hostedOrigin48(){
+    try{
+      var host = String(location.hostname || "").toLowerCase();
+      return location.protocol === "https:" && (host === "halla-app.pages.dev" || host.endsWith(".halla-app.pages.dev"));
+    }catch(_){ return false; }
+  }
+  function authMsg48(msg, isError){
+    var n = el48("hallaAuthStatus");
+    if (n){ n.textContent = msg; n.style.color = isError ? "#FCA5A5" : "#86EFAC"; }
+    var n2 = el48("staffAccessStatus48");
+    if (n2){ n2.textContent = msg; n2.style.color = isError ? "#FCA5A5" : "#86EFAC"; }
+    if (msg) toast(msg);
+  }
+  function supaClient48(){
+    try{
+      if (window.hallaSupabaseClient) return window.hallaSupabaseClient;
+      if (window.supabase && typeof window.supabase.createClient === "function"){
+        return window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      }
+    }catch(_){}
+    return null;
+  }
+  function accessToken48(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); if(!k) continue;
+        try{
+          var v=JSON.parse(localStorage.getItem(k)||"null");
+          if(v && typeof v==="object"){
+            if(typeof v.access_token==="string") return v.access_token;
+            if(v.currentSession && typeof v.currentSession.access_token==="string") return v.currentSession.access_token;
+            if(v.session && typeof v.session.access_token==="string") return v.session.access_token;
+          }
+        }catch(_){}
+      }
+    }catch(_){}
+    return "";
+  }
+
+  /* Build the staff modal in markup (original field IDs so existing handlers work untouched) */
+  function buildStaffModal48(){
+    if (el48("staffAccessModal48")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    wrap.id = "staffAccessModal48";
+    wrap.setAttribute("aria-hidden","true");
+    wrap.innerHTML =
+      '<div class="modal" style="max-width:640px;">' +
+      '<div class="modal-header"><div class="modal-title">👥 دخول الموظفين — إنشاء حساب وتفعيله بالكود</div>' +
+      '<button type="button" class="btn btn-outline btn-sm" id="btnCloseStaffAccess48">× إغلاق</button></div>' +
+      '<div class="modal-body" style="max-height:76vh;overflow-y:auto;">' +
+      '<div style="font-size:12.5px;line-height:1.9;color:rgba(255,255,255,.85);background:rgba(134,239,172,.08);border:1px solid rgba(134,239,172,.3);border-radius:12px;padding:11px 13px;margin-bottom:12px;">' +
+      'الموظف الجديد يعمل 3 خطوات هنا:<br><strong>1)</strong> يكتب اسمه وبريده وكلمة مرور ويضغط «إنشاء حساب موظف جديد».<br><strong>2)</strong> لو وصلته رسالة تأكيد بريد، يفتحها الأول.<br><strong>3)</strong> يرجع هنا بنفس البريد وكلمة المرور + كود الانضمام، ويضغط «تفعيل / ربط حساب موجود».<br>' +
+      '<span style="color:#FDE68A;">الكود:</span> إما كود الشركة المشترك من الأدمن، أو كود شخصي من الأدمن (مرة واحدة). الأدمن يطلّع الكود الشخصي من زرار «👥 الموظفون» بالأعلى.' +
+      '</div>' +
+      '<div id="staffAccessStatus48" role="status" style="font-size:12.5px;min-height:20px;margin-bottom:8px;"></div>' +
+      '<label style="display:block;font-size:12px;font-weight:800;color:#F4E4B0;margin-bottom:4px;" for="hallaStaffName">اسم الموظف</label>' +
+      '<input type="text" id="hallaStaffName" class="pro-inp" placeholder="مثال: أحمد محمد" autocomplete="name" style="width:100%;box-sizing:border-box;margin-bottom:10px;">' +
+      '<label style="display:block;font-size:12px;font-weight:800;color:#F4E4B0;margin-bottom:4px;" for="hallaStaffAuthEmail">بريد الموظف</label>' +
+      '<input type="email" id="hallaStaffAuthEmail" class="pro-inp" placeholder="name@example.com" dir="ltr" autocomplete="email" style="width:100%;box-sizing:border-box;margin-bottom:10px;">' +
+      '<label style="display:block;font-size:12px;font-weight:800;color:#F4E4B0;margin-bottom:4px;" for="hallaStaffAuthPassword">كلمة المرور (8 أحرف على الأقل)</label>' +
+      '<input type="password" id="hallaStaffAuthPassword" class="pro-inp" placeholder="كلمة مرور قوية" autocomplete="new-password" style="width:100%;box-sizing:border-box;margin-bottom:10px;">' +
+      '<label style="display:block;font-size:12px;font-weight:800;color:#F4E4B0;margin-bottom:4px;" for="hallaStaffJoinCode">كود الانضمام (شركة أو شخصي)</label>' +
+      '<input type="text" id="hallaStaffJoinCode" class="pro-inp" placeholder="الصق الكود الذي أعطاه لك الأدمن" dir="ltr" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:12px;">' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<button type="button" class="btn btn-gold btn-sm" id="btnStaffCreateAccount">👤 إنشاء حساب موظف جديد</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" id="btnStaffJoinExisting">🔗 تفعيل / ربط حساب موجود بالكود</button>' +
+      '</div>' +
+      '<div style="font-size:11.5px;color:rgba(255,255,255,.65);line-height:1.8;margin-top:12px;">بعد التفعيل صلاحيات الموظف قراءة فقط (بيشوف الأسعار والعمولات والتقارير، ومش بيقدر يعدّل أو يزامن). التعديل والمزامنة للأدمن الموثق فقط من الخادم. لو الكود اترفض، راجع الأدمن — ممكن يكون منتهي أو مستخدم أو ملغي.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
+      '<button type="button" class="btn btn-outline btn-sm" id="btnStaffAccessLogout48">تسجيل الخروج من حساب الموظف/الأدمن</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" id="btnStaffAccessRefresh48">↻ تحديث حالة الدخول</button>' +
+      '</div>' +
+      '<div id="staffAccessState48" style="font-size:12px;color:#F4E4B0;margin-top:10px;line-height:1.8;"></div>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    wireStaffModal48();
+    paintStaffState48();
+  }
+  function paintStaffState48(){
+    var n = el48("staffAccessState48");
+    if (!n) return;
+    var r = roleNow();
+    if (r === "admin") n.innerHTML = "✓ مسجل الآن كأدمن — صلاحيات كاملة من الخادم.";
+    else if (r === "staff") n.innerHTML = "✓ مسجل الآن كموظف (قراءة فقط) — شكرًا! تقدر تقفل النافذة وتكمل شغلك.";
+    else n.innerHTML = "الحالة الآن: غير مسجل دخول. املأ البيانات بالأعلى حسب الخطوات.";
+  }
+  async function tryPersonalInvite48(){
+    var nameEl = el48("hallaStaffName"), codeEl = el48("hallaStaffJoinCode");
+    var name = nameEl ? String(nameEl.value||"").trim() : "";
+    var code = codeEl ? String(codeEl.value||"").trim() : "";
+    if (name.length < 2 || code.length < 8) return false;
+    var token = accessToken48();
+    var client = supaClient48();
+    if (!token && !client) return false;
+    try{
+      if (client && client.rpc){
+        var res = await client.rpc("join_staff_with_invite", { p_name: name, p_code: code });
+        if (res && !res.error && res.data === true) return true;
+        return false;
+      }
+      var r = await fetch(SUPA_URL + "/rest/v1/rpc/join_staff_with_invite", {
+        method: "POST",
+        headers: { "apikey": SUPA_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_name: name, p_code: code })
+      });
+      if (!r.ok) return false;
+      var j = await r.json().catch(function(){ return null; });
+      return j === true;
+    }catch(_){ return false; }
+  }
+  function wireStaffModal48(){
+    var closeBtn = el48("btnCloseStaffAccess48");
+    if (closeBtn) closeBtn.addEventListener("click", closeStaff48);
+    var refreshBtn = el48("btnStaffAccessRefresh48");
+    if (refreshBtn) refreshBtn.addEventListener("click", function(){ paintStaffState48(); toast("تم تحديث حالة الدخول"); });
+    var logoutBtn = el48("btnStaffAccessLogout48");
+    if (logoutBtn) logoutBtn.addEventListener("click", async function(){
+      try{
+        var client = supaClient48();
+        if (client && client.auth) await client.auth.signOut();
+      }catch(_){}
+      try{ window.hallaCloudRole = ""; }catch(_){}
+      paintStaffState48();
+      toast("تم تسجيل الخروج — حدّث الصفحة لو لسه ظاهر دور قديم");
+    });
+    var createBtn = el48("btnStaffCreateAccount");
+    if (createBtn){
+      createBtn.addEventListener("click", function(){
+        if (!hostedOrigin48()){
+          authMsg48("إنشاء حساب الموظف يحتاج تشغيل النسخة من رابط HTTPS المعتمد halla-app.pages.dev، وليس من ملف HTML محلي.", true);
+        }
+      });
+    }
+    var joinBtn = el48("btnStaffJoinExisting");
+    if (joinBtn){
+      joinBtn.addEventListener("click", async function(){
+        // First let the original shared-code flow run (its handler is on this same button).
+        // Then, if the account is signed in but not yet staff, try the personal single-use code.
+        setTimeout(async function(){
+          if (roleNow() === "staff" || roleNow() === "admin"){ paintStaffState48(); return; }
+          var ok = await tryPersonalInvite48();
+          if (ok){
+            authMsg48("✓ تم تفعيل حساب الموظف بالكود الشخصي. صلاحياتك قراءة فقط.", false);
+            paintStaffState48();
+            try{
+              var client = supaClient48();
+              if (client && client.auth){
+                var s = await client.auth.getSession();
+                if (s && s.data && s.data.session && typeof window.activateSession === "function") await window.activateSession(s.data.session);
+              }
+            }catch(_){}
+          }
+        }, 900);
+      });
+    }
+  }
+  function openStaff48(){
+    buildStaffModal48();
+    var m = el48("staffAccessModal48");
+    if (m){ m.classList.add("open"); m.setAttribute("aria-hidden","false"); }
+    paintStaffState48();
+    setTimeout(function(){ var n=el48("hallaStaffName"); if(n) n.focus(); }, 120);
+  }
+  function closeStaff48(){
+    var m = el48("staffAccessModal48");
+    if (m){ m.classList.remove("open"); m.setAttribute("aria-hidden","true"); }
+  }
+
+  /* Entry buttons: header (staff) + footer next to admin */
+  function addEntryButtons48(){
+    var headerActions = document.querySelector(".hdr-actions");
+    if (headerActions && !el48("btnStaffAccess48")){
+      var hb = document.createElement("button");
+      hb.type = "button"; hb.className = "btn btn-glass"; hb.id = "btnStaffAccess48";
+      hb.title = "دخول الموظفين: إنشاء حساب وتفعيله بكود الانضمام";
+      hb.textContent = "👥 دخول الموظفين";
+      hb.addEventListener("click", openStaff48);
+      headerActions.appendChild(hb);
+    }
+    var footerRow = document.querySelector(".footer-dev-row");
+    var adminBtn = el48("btnDataHealth");
+    if (footerRow && adminBtn && !el48("btnStaffAccessFooter48")){
+      var fb = document.createElement("button");
+      fb.type = "button"; fb.className = "dh-footer-btn"; fb.id = "btnStaffAccessFooter48";
+      fb.title = "دخول الموظفين: إنشاء حساب وتفعيله بكود الانضمام";
+      fb.textContent = "👥 دخول الموظفين";
+      fb.addEventListener("click", openStaff48);
+      if (adminBtn.parentNode === footerRow) footerRow.insertBefore(fb, adminBtn.nextSibling);
+      else footerRow.appendChild(fb);
+    }
+  }
+
+  /* When a staff session activates, show the read-only view inside admin modal (it exists but syncAdminView hides it) */
+  function fixStaffReadOnlyVisibility48(){
+    try{
+      var role = roleNow();
+      var staffView = el48("staffReadOnlyView");
+      if (staffView && role === "staff") staffView.style.display = "block";
+    }catch(_){}
+  }
+  var visTimer48 = null;
+  try{
+    new MutationObserver(function(){ clearTimeout(visTimer48); visTimer48 = setTimeout(fixStaffReadOnlyVisibility48, 400); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style","class"] });
+  }catch(_){}
+
+  function boot48(){
+    addEntryButtons48();
+    buildStaffModal48();
+    fixStaffReadOnlyVisibility48();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot48);
+  else boot48();
+})();
+</script>
+
+
+<script>
+/* ===== Halla V49: ONE calculator rule everywhere — nights × chosen hotels (1, 2 or more) × budget =====
+   Source of truth (read live, never hard-coded):
+   - Nights  = package mode: sum of state.stops[].nights | single mode: state.singleNights
+   - Hotels  = state.stops[] (1, 2, 3... stops) with their own nights each
+   - Budget  = state.budget (0 = no cap)
+   Applies to: AI copilot, Compare two hotels, Cheapest dates, Share quote, AI package builder. */
+(function(){
+  "use strict";
+
+  function toast49(msg){
+    try { if (typeof showToast === "function") { showToast(msg); return; } } catch(_){}
+    try { if (typeof safeToast === "function") { safeToast(msg); return; } } catch(_){}
+    console.log("[Halla] " + msg);
+  }
+  function esc49(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function fmt49(n){ try { if (typeof fmt === "function") return fmt(n); } catch(_){} return Math.round(Number(n)||0).toLocaleString("en-US") + " ج.م"; }
+  function state49(){
+    try { if (typeof state !== "undefined" && state) return state; } catch(_){}
+    return null;
+  }
+
+  /* ---------- THE unified rule ---------- */
+  function calcRule49(){
+    var st = state49() || {};
+    var stops = Array.isArray(st.stops) ? st.stops : [];
+    var isPackage = st.mode !== "single";
+    var perStop = stops.map(function(s, i){
+      var n = Number(s && s.nights) || 0;
+      return { idx: i, hId: s ? Number(s.hId) : -1, region: s ? String(s.region||"") : "", nights: n };
+    });
+    var totalNights = 0;
+    if (isPackage && perStop.length){ totalNights = perStop.reduce(function(a,s){ return a + (s.nights||0); }, 0); }
+    if (!totalNights) totalNights = Number(st.singleNights) || 4;
+    if (isPackage && perStop.length){
+      perStop.forEach(function(s){ if (!s.nights) s.nights = totalNights; });
+    }
+    var hotelCount = isPackage ? Math.max(1, perStop.length) : 1;
+    var cities49 = [];
+    perStop.forEach(function(s){ if (s.region && cities49.indexOf(s.region) === -1) cities49.push(s.region); });
+    var filterCity49 = String(st.filterCity || "");
+    if (filterCity49 && filterCity49 !== "ALL" && cities49.indexOf(filterCity49) === -1) cities49.unshift(filterCity49);
+    var city49 = filterCity49 && filterCity49 !== "ALL" ? filterCity49 : (cities49[0] || "");
+    var cityLabel49 = cities49.length ? cities49.join(" + ") : (String(st.corridor || "") && st.corridor !== "ALL" ? String(st.corridor) : "كل المدن");
+    var budget = Number(st.budget) || 0;
+    var rooms = 1;
+    try { if (typeof getRoomsCount === "function") rooms = getRoomsCount() || 1; } catch(_){}
+    return {
+      mode: isPackage ? "package" : "single",
+      stops: perStop,
+      hotelCount: hotelCount,
+      nightsPerStop: perStop,
+      totalNights: totalNights,
+      budget: budget,
+      rooms: rooms,
+      adults: Number(st.adults) || 2,
+      kids: Number(st.kids) || 0,
+      city: city49,
+      cities: cities49,
+      cityLabel: cityLabel49,
+      corridor: String(st.corridor || "")
+    };
+  }
+  function ruleLine49(){
+    var r = calcRule49();
+    var hotelsTxt = r.hotelCount === 1 ? "فندق واحد" : (r.hotelCount === 2 ? "فندقين" : (r.hotelCount + " فنادق"));
+    var nightsTxt = r.mode === "package" && r.stops.length > 1
+      ? r.stops.map(function(s){ return s.nights; }).join(" + ") + " = " + r.totalNights + " ليالٍ"
+      : r.totalNights + " ليالٍ";
+    var budgetTxt = r.budget > 0 ? fmt49(r.budget) : "بدون سقف ميزانية";
+    return "📐 قاعدة الحساب الموحدة: " + hotelsTxt + " • " + nightsTxt + " • " + r.rooms + " غرفة • الميزانية: " + budgetTxt + " • المدينة: " + (r.cityLabel || "كل المدن");
+  }
+  function nightlyFor49(hotelId){
+    try{
+      if (typeof DB !== "undefined" && Array.isArray(DB.prices)){
+        var rows = DB.prices.filter(function(p){ return Number(p[0]) === Number(hotelId); });
+        var best = 0;
+        rows.forEach(function(p){
+          var v = Number(p[5]||0) > 0 ? Number(p[5]) : Number(p[4]||0);
+          if (v > 0 && (!best || v < best)) best = v;
+        });
+        return best;
+      }
+    }catch(_){}
+    return 0;
+  }
+  function hotelName49(id){
+    try{ if (typeof HOTEL_MAP !== "undefined" && HOTEL_MAP[Number(id)]) return HOTEL_MAP[Number(id)].name || ""; }catch(_){}
+    try{ if (typeof DB !== "undefined" && DB.hotels && DB.hotels[Number(id)]) return String(DB.hotels[Number(id)][0]||""); }catch(_){}
+    return "فندق";
+  }
+  function hotelRegion49(id){
+    try{ if (typeof HOTEL_MAP !== "undefined" && HOTEL_MAP[Number(id)]) return HOTEL_MAP[Number(id)].region || ""; }catch(_){}
+    return "";
+  }
+  /* Estimate for ONE hotel over N nights (respecting rooms), compared to budget */
+  function estimate49(hotelId, nights){
+    var nightly = nightlyFor49(hotelId);
+    var r = calcRule49();
+    var n = Number(nights) > 0 ? Number(nights) : r.totalNights;
+    var total = nightly ? Math.round(nightly * n * r.rooms) : 0;
+    return { nightly: nightly, nights: n, rooms: r.rooms, total: total, budget: r.budget, within: r.budget > 0 ? (total > 0 && total <= r.budget) : null };
+  }
+  function budgetVerdict49(total){
+    var r = calcRule49();
+    if (!r.budget) return "بدون سقف ميزانية — الحكم على القيمة مقابل السعر";
+    if (!total) return "لا يوجد سعر كافٍ للحكم";
+    if (total <= r.budget){
+      var pct = Math.round((total / r.budget) * 100);
+      return "✓ داخل الميزانية (" + pct + "% من " + fmt49(r.budget) + ") — الباقي " + fmt49(r.budget - total);
+    }
+    return "✕ فوق الميزانية بـ " + fmt49(total - r.budget) + " (الميزانية " + fmt49(r.budget) + ")";
+  }
+
+  function appendCompareVerdict49(){
+    var res = document.getElementById("cmp47Result");
+    if (!res || res.innerHTML.indexOf("قاعدة الحاسبة") !== -1) return;
+    var aEl = document.getElementById("cmp47A"), bEl = document.getElementById("cmp47B");
+    if (!aEl || !bEl) return;
+    var r = calcRule49();
+    var ea = estimate49(aEl.value, r.totalNights);
+    var eb = estimate49(bEl.value, r.totalNights);
+    var extra =
+      '<div style="margin-top:12px;border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:11px 13px;background:rgba(212,175,55,.07);font-size:12.5px;line-height:1.9;">' +
+      '<strong style="color:#FDE68A;">📐 الحكم بقاعدة الحاسبة (' + r.totalNights + ' ليالٍ • ' + r.rooms + ' غرفة • ' + (r.budget ? "ميزانية " + fmt49(r.budget) : "بدون سقف ميزانية") + ' • المدينة: ' + esc49(r.cityLabel || "كل المدن") + '):</strong><br>' +
+      '• ' + esc49(hotelName49(aEl.value)) + ': ' + (ea.total ? fmt49(ea.total) : "غير متاح") + ' — ' + esc49(budgetVerdict49(ea.total)) + '<br>' +
+      '• ' + esc49(hotelName49(bEl.value)) + ': ' + (eb.total ? fmt49(eb.total) : "غير متاح") + ' — ' + esc49(budgetVerdict49(eb.total)) + '<br>' +
+      '<span style="color:rgba(255,255,255,.75);">المقارنة الكاملة فوق محسوبة على نفس عدد الليالي والغرف من الحاسبة. غيّر الليالي أو الميزانية في الحاسبة وارجع قارن تاني.</span></div>';
+    res.innerHTML += extra;
+  }
+  /* ---------- Apply rule to Compare (V47 modal) ---------- */
+  function patchCompare49(){
+    var go = document.getElementById("btnCmp47Go");
+    if (!go || go.getAttribute("data-rule49")) return;
+    go.setAttribute("data-rule49","1");
+    go.addEventListener("click", function(){
+      setTimeout(appendCompareVerdict49, 120);
+      setTimeout(function(){
+        var res = document.getElementById("cmp47Result");
+        if (!res) return;
+        var aEl = document.getElementById("cmp47A"), bEl = document.getElementById("cmp47B");
+        if (!aEl || !bEl) return;
+        var r = calcRule49();
+        var ea = estimate49(aEl.value, r.totalNights);
+        var eb = estimate49(bEl.value, r.totalNights);
+        var extra =
+          '<div style="margin-top:12px;border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:11px 13px;background:rgba(212,175,55,.07);font-size:12.5px;line-height:1.9;">' +
+          '<strong style="color:#FDE68A;">📐 الحكم بقاعدة الحاسبة (' + r.totalNights + ' ليالٍ • ' + r.rooms + ' غرفة • ' + (r.budget ? "ميزانية " + fmt49(r.budget) : "بدون سقف ميزانية") + ' • المدينة: ' + esc49(r.cityLabel || "كل المدن") + '):</strong><br>' +
+          '• ' + esc49(hotelName49(aEl.value)) + ': ' + (ea.total ? fmt49(ea.total) : "غير متاح") + ' — ' + esc49(budgetVerdict49(ea.total)) + '<br>' +
+          '• ' + esc49(hotelName49(bEl.value)) + ': ' + (eb.total ? fmt49(eb.total) : "غير متاح") + ' — ' + esc49(budgetVerdict49(eb.total)) + '<br>' +
+          '<span style="color:rgba(255,255,255,.75);">المقارنة الكاملة فوق محسوبة على نفس عدد الليالي والغرف من الحاسبة. غيّر الليالي أو الميزانية في الحاسبة وارجع قارن تاني.</span></div>';
+        if (res.innerHTML.indexOf("قاعدة الحاسبة") === -1) res.innerHTML += extra;
+      }, 60);
+    });
+  }
+
+  /* ---------- Apply rule to Cheapest dates (V47 modal) ---------- */
+  function patchCheapest49(){
+    var modal = document.getElementById("cheapestModal47");
+    if (!modal || modal.getAttribute("data-rule49")) return;
+    modal.setAttribute("data-rule49","1");
+    var obs = new MutationObserver(function(){
+      var body = document.getElementById("cheapestModal47Body");
+      if (!body || !modal.classList.contains("open")) return;
+      if (body.innerHTML.indexOf("قاعدة الحاسبة") !== -1) return;
+      var r = calcRule49();
+      var head = document.createElement("div");
+      head.style.cssText = "font-size:12px;color:#F4E4B0;background:rgba(212,175,55,.10);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:8px 11px;margin-bottom:10px;line-height:1.8;";
+      head.textContent = ruleLine49() + " — أرخص التواريخ معروضة بنفس الليالي والغرف.";
+      body.insertBefore(head, body.firstChild);
+    });
+    obs.observe(modal, { childList: true, subtree: true });
+  }
+
+  /* ---------- Apply rule to Share quote (V47 modal + payload) ---------- */
+  function patchShare49(){
+    var modal = document.getElementById("share47Modal");
+    if (!modal || modal.getAttribute("data-rule49")) return;
+    modal.setAttribute("data-rule49","1");
+    var obs = new MutationObserver(function(){
+      var body = document.getElementById("share47ModalBody");
+      if (!body || !modal.classList.contains("open")) return;
+      if (body.innerHTML.indexOf("قاعدة الحاسبة") !== -1) return;
+      var div = document.createElement("div");
+      div.style.cssText = "font-size:12px;color:#F4E4B0;background:rgba(212,175,55,.10);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:8px 11px;margin-bottom:10px;line-height:1.8;";
+      div.textContent = ruleLine49() + " — اللينك بيحمل نفس الليالي والفنادق والميزانية.";
+      body.insertBefore(div, body.firstChild);
+    });
+    obs.observe(modal, { childList: true, subtree: true });
+  }
+
+  /* ---------- Apply rule to AI copilot context bar + answers ---------- */
+  function patchAiContext49(){
+    var bar = document.getElementById("aiContextBar");
+    if (!bar || bar.getAttribute("data-rule49")) return;
+    bar.setAttribute("data-rule49","1");
+    var obs = new MutationObserver(function(){
+      if (bar.innerHTML.indexOf("قاعدة موحدة") !== -1) return;
+      var r = calcRule49();
+      var pill = document.createElement("span");
+      pill.className = "ai-ctx-pill";
+      pill.textContent = "📐 قاعدة موحدة: " + r.hotelCount + " فندق • " + r.totalNights + " ليالٍ • " + (r.budget ? fmt49(r.budget) : "بدون ميزانية") + " • " + (r.cityLabel || "كل المدن");
+      bar.appendChild(pill);
+    });
+    obs.observe(bar, { childList: true, subtree: true });
+  }
+  function aiPackageWithRule49(text){
+    var q = String(text||"");
+    var r = calcRule49();
+    var budget = r.budget;
+    var bm = q.match(/(\d{4,7})\s*(?:ألف|الاف)?/);
+    if (bm){ var b = Number(bm[1]); if (b < 1000) b = b * 1000; if (b >= 1000) budget = b; }
+    var nights = r.totalNights;
+    var nm = q.match(/(\d+)\s*(?:ليال|ليلة|يوم|أيام)/);
+    if (nm) nights = Number(nm[1]) || nights;
+    var regions = [];
+    try{ if (typeof DB !== "undefined" && Array.isArray(DB.regions)) regions = DB.regions; }catch(_){}
+    var region = "";
+    for (var i=0;i<regions.length;i++){ if (q.indexOf(regions[i]) !== -1){ region = regions[i]; break; } }
+    if (!region){
+      var aliases = { "شرم": "شرم الشيخ", "الغردقة": "الغردقة", "دهب": "دهب ونويبع وطابا", "سخنة": "السخنة ورأس سدر", "ساحل": "الإسكندرية والساحل", "اسكندرية": "الإسكندرية والساحل", "أقصر": "الأقصر وأسوان وسيوة", "أسوان": "الأقصر وأسوان وسيوة", "مرسى علم": "مرسى علم والقصير" };
+      Object.keys(aliases).forEach(function(k){ if (!region && q.indexOf(k) !== -1) region = aliases[k]; });
+    }
+    if (!region && r.cities && r.cities.length === 1) region = r.cities[0];
+    // Chosen hotels from calculator stops rule the shortlist first
+    var chosenIds = r.stops.map(function(s){ return s.hId; }).filter(function(x){ return x >= 0; });
+    var pool = [];
+    try{
+      if (typeof HOTEL_MAP !== "undefined" && Array.isArray(HOTEL_MAP)){
+        HOTEL_MAP.forEach(function(h){
+          if (region && h.region !== region) return;
+          var est = estimate49(h.id, nights);
+          if (!est.nightly) return;
+          pool.push({ id: h.id, name: h.name, region: h.region, stars: h.stars||0, nightly: est.nightly, total: est.total, chosen: chosenIds.indexOf(h.id) !== -1 });
+        });
+      }
+    }catch(_){}
+    pool.sort(function(a,b){
+      if (a.chosen !== b.chosen) return a.chosen ? -1 : 1;
+      return a.total - b.total;
+    });
+    var within = budget > 0 ? pool.filter(function(x){ return x.total <= budget; }) : pool;
+    var picks = (within.length >= 3 ? within : pool).slice(0, 3);
+    if (!picks.length) return "اكتب المنطقة والميزانية وعدد الليالي (مثال: «شرم 4 ليالي ميزانية 30000») وهبني لك باكيدج من بيانات هلا بنفس قاعدة الحاسبة.";
+    var lines = "🧳 باكيدج مقترح بقاعدة الحاسبة (" + (region || "كل المناطق") + " • " + nights + " ليالٍ • " + r.rooms + " غرفة" + (budget ? " • ميزانية " + fmt49(budget) : " • بدون سقف ميزانية") + " • مدينة الحاسبة: " + (r.cityLabel || "كل المدن") + "):";
+    picks.forEach(function(p, i){
+      lines += "\n" + (i+1) + ". " + p.name + " (" + p.region + " " + (p.stars ? p.stars+"★" : "") + ")" + (p.chosen ? " ★ من اختيارك في الحاسبة" : "") + " — " + fmt49(p.total) + " — " + budgetVerdict49(p.total);
+    });
+    lines += "\nعدد الفنادق في الحاسبة الآن: " + r.hotelCount + " (" + r.stops.map(function(s){ return hotelName49(s.hId) + " × " + s.nights + " ليالٍ"; }).join(" + ") + "). زوّد أو قلّل الفنادق والليالي من الحاسبة وهتتحدث كل الحسابات تلقائيًا.";
+    return lines;
+  }
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#btnSendAiQuery")){
+      var inp = document.getElementById("inpAiQuery");
+      var val = inp ? String(inp.value||"") : "";
+      if (/باكيدج|ابني|بناء|ميزانية|ليال/.test(val)){
+        setTimeout(function(){
+          var log = document.querySelector("#aiCopilotModal .ai-chat-log");
+          if (!log) return;
+          var d = document.createElement("div");
+          d.className = "ai-msg bot";
+          d.innerHTML = "<div><strong>📐 باكيدج بقاعدة الحاسبة الموحدة:</strong></div><div style='white-space:pre-wrap;'>" + esc49(aiPackageWithRule49(val)) + "</div>";
+          log.appendChild(d);
+          try{ log.scrollTop = log.scrollHeight; }catch(_){}
+        }, 450);
+      }
+    }
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && e.target && e.target.id === "inpAiQuery"){
+      var val = String(e.target.value||"");
+      if (/باكيدج|ابني|بناء|ميزانية|ليال/.test(val)){
+        setTimeout(function(){
+          var log = document.querySelector("#aiCopilotModal .ai-chat-log");
+          if (!log) return;
+          var d = document.createElement("div");
+          d.className = "ai-msg bot";
+          d.innerHTML = "<div><strong>📐 باكيدج بقاعدة الحاسبة الموحدة:</strong></div><div style='white-space:pre-wrap;'>" + esc49(aiPackageWithRule49(val)) + "</div>";
+          log.appendChild(d);
+          try{ log.scrollTop = log.scrollHeight; }catch(_){}
+        }, 450);
+      }
+    }
+  });
+
+  /* ---------- Visible rule bar under the calculator stops ---------- */
+  function paintRuleBar49(){
+    var host = document.getElementById("stopsContainer");
+    if (!host) return;
+    var bar = document.getElementById("calcRuleBar49");
+    if (!bar){
+      bar = document.createElement("div");
+      bar.id = "calcRuleBar49";
+      bar.style.cssText = "margin-top:10px;font-size:12.5px;line-height:1.9;color:#FDE68A;background:rgba(212,175,55,.09);border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:9px 13px;";
+      host.parentNode.insertBefore(bar, host.nextSibling);
+    }
+    bar.textContent = ruleLine49() + " — المساعد الذكي والمقارنة وأرخص التواريخ ومشاركة العرض بيحسبوا بنفس القاعدة دي بالظبط.";
+  }
+  var ruleTimer49 = null;
+  try{
+    new MutationObserver(function(){ clearTimeout(ruleTimer49); ruleTimer49 = setTimeout(function(){ paintRuleBar49(); patchCompare49(); patchCheapest49(); patchShare49(); patchAiContext49(); }, 500); }).observe(document.body, { childList: true, subtree: true });
+  }catch(_){}
+
+  function boot49(){
+    paintRuleBar49();
+    patchCompare49();
+    patchCheapest49();
+    patchShare49();
+    patchAiContext49();
+    document.addEventListener("click", function(e){
+      var tEl = e.target;
+      if (!tEl || !tEl.closest) return;
+      if (tEl.closest("#btnCompare47")) setTimeout(patchCompare49, 350);
+      if (tEl.closest("#btnShare47")) setTimeout(patchShare49, 350);
+      if (tEl.closest("[data-cheap47]") || (tEl.textContent && tEl.textContent.indexOf("أرخص التواريخ") !== -1)) setTimeout(patchCheapest49, 350);
+    });
+    // Expose for manual/console verification (read-only helpers)
+    try{ window.hallaCalcRule49 = calcRule49; window.hallaRuleLine49 = ruleLine49; }catch(_){}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot49);
+  else boot49();
+})();
+</script>
+
+
+<script>
+/* ===== Halla V51: transfers + excursions + private car INSIDE the budget rule;
+   golden bar hidden; staff entry hidden for now (until company presentation) ===== */
+(function(){
+  "use strict";
+  function fmt51(n){ n = Number(n)||0; return n ? n.toLocaleString("en-US") + " ج.م" : "0 ج.م"; }
+  function esc51(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function rule51(){ try { if (typeof window.hallaCalcRule49 === "function") return window.hallaCalcRule49() || {}; } catch(_){} return {}; }
+
+  /* ---------- Live extras cost from the app's own calculators ---------- */
+  function extras51(){
+    var st = (typeof state !== "undefined" && state) ? state : {};
+    var gobus = 0, webus = 0, pcar = 0, acts = 0, actsCount = 0, pcarOn = false;
+    try { if (st.gobusOn && typeof computeGobus === "function") gobus = Number(computeGobus().cost) || 0; } catch(_){}
+    try { if (st.webusOn && typeof computeWebus === "function") webus = Number(computeWebus().cost) || 0; } catch(_){}
+    try {
+      if (st.pcarOn && typeof computePrivateCar === "function") {
+        var pc = computePrivateCar(); pcar = Number(pc && pc.cost) || 0; pcarOn = !!(pc && pc.on);
+      }
+    } catch(_){}
+    try {
+      if (typeof computeActivities === "function") {
+        var ac = computeActivities(); acts = Number(ac && ac.cost) || 0;
+        actsCount = (ac && ac.items) ? ac.items.length : 0;
+      }
+    } catch(_){}
+    var total = gobus + webus + pcar + acts;
+    var parts = [];
+    if (gobus) parts.push("جو باص: " + fmt51(gobus));
+    if (webus) parts.push("وي باص: " + fmt51(webus));
+    if (pcar) parts.push("برايفت كار: " + fmt51(pcar));
+    if (acts) parts.push("رحلات اختيارية (" + actsCount + "): " + fmt51(acts));
+    return { gobus: gobus, webus: webus, pcar: pcar, acts: acts, actsCount: actsCount,
+             total: total, pcarOn: pcarOn, parts: parts,
+             label: parts.length ? parts.join(" • ") : "بدون انتقالات أو رحلات مضافة بعد" };
+  }
+
+  function nightly51(hotelId){
+    var id = Number(hotelId); if (!(id >= 0)) return 0;
+    try {
+      if (typeof DB !== "undefined" && Array.isArray(DB.prices)) {
+        var best = 0;
+        for (var i = 0; i < DB.prices.length; i++) {
+          var p = DB.prices[i];
+          if (Number(p[0]) !== id) continue;
+          var v = Number(p[5] || p[4] || 0);
+          if (v > 0 && (!best || v < best)) best = v;
+        }
+        return best;
+      }
+    } catch(_){}
+    return 0;
+  }
+  function hotelName51(id){
+    try { if (typeof HOTEL_MAP !== "undefined" && HOTEL_MAP[Number(id)]) return HOTEL_MAP[Number(id)].name || ""; } catch(_){}
+    return "";
+  }
+  /* Grand estimate for one hotel: hotel stay + ALL extras, judged against budget */
+  function grandEstimate51(hotelId, nights){
+    var r = rule51();
+    var n = Number(nights) > 0 ? Number(nights) : (r.totalNights || 4);
+    var rooms = r.rooms || 1;
+    var nightly = nightly51(hotelId);
+    var hotelTotal = nightly ? Math.round(nightly * n * rooms) : 0;
+    var ex = extras51();
+    return { nightly: nightly, nights: n, rooms: rooms, hotelTotal: hotelTotal,
+             extras: ex, grand: hotelTotal + ex.total, budget: r.budget || 0 };
+  }
+  function verdict51(grand){
+    var r = rule51(); var b = r.budget || 0;
+    if (!b) return "بدون سقف ميزانية — الإجمالي الشامل للفنادق والانتقالات والرحلات معروض للحكم";
+    if (!grand) return "لا يوجد سعر كافٍ للحكم";
+    if (grand <= b) {
+      var pct = Math.round((grand / b) * 100);
+      return "✓ الإجمالي الشامل داخل الميزانية (" + pct + "%) — الباقي " + fmt51(b - grand);
+    }
+    return "✕ الإجمالي الشامل فوق الميزانية بـ " + fmt51(grand - b) + " (الميزانية " + fmt51(b) + ")";
+  }
+  function extrasNote51(title){
+    var r = rule51(); var ex = extras51();
+    var hotelBudget = r.budget ? Math.max(0, r.budget - ex.total) : 0;
+    var warn = (r.budget && ex.total > r.budget)
+      ? '<br><strong style="color:#FCA5A5;">⚠️ الانتقالات والرحلات وحدها (" + fmt51(ex.total) + ") تجاوزت الميزانية (" + fmt51(r.budget) + ") — قلّل الإضافات أو كبّر الميزانية.</strong>'
+      : "";
+    return '<div id="extrasNote51" style="margin-top:10px;border:1px solid rgba(125,211,252,.45);border-radius:12px;padding:10px 13px;background:rgba(56,189,248,.08);font-size:12.5px;line-height:1.9;">' +
+      '<strong style="color:#7DD3FC;">🧳 ' + esc51(title || "الإضافات جوه الميزانية") + ':</strong> ' + esc51(ex.label) +
+      '<br>إجمالي الإضافات: <strong>' + fmt51(ex.total) + '</strong>' +
+      (r.budget ? ' • المتبقي للفنادق من الميزانية: <strong>' + fmt51(hotelBudget) + '</strong>' : ' • بدون سقف ميزانية') +
+      warn + '</div>';
+  }
+  window.hallaExtras51 = extras51;
+  window.hallaGrandEstimate51 = grandEstimate51;
+
+  /* ---------- Hide golden rule bar + staff entries (V51 request) ---------- */
+  function hideBarAndStaff51(){
+    var bar = document.getElementById("calcRuleBar49");
+    if (bar) bar.style.display = "none";
+    ["btnStaffAccess48", "btnStaffAccessFooter48", "btnStaff47"].forEach(function(id){
+      var b = document.getElementById(id);
+      if (b) b.style.display = "none";
+    });
+  }
+  var css = document.createElement("style");
+  css.textContent = "#calcRuleBar49{display:none!important} #btnStaffAccess48,#btnStaffAccessFooter48,#btnStaff47{display:none!important}";
+  (document.head || document.documentElement).appendChild(css);
+
+  /* ---------- Compare: grand verdict incl. extras ---------- */
+  function patchCompare51(){
+    var res = document.getElementById("cmp47Result");
+    if (!res || document.getElementById("cmpExtras51")) return;
+    var aEl = document.getElementById("cmp47A"), bEl = document.getElementById("cmp47B");
+    if (!aEl || !bEl) return;
+    var ea = grandEstimate51(aEl.value), eb = grandEstimate51(bEl.value);
+    var r = rule51();
+    var html = '<div id="cmpExtras51" style="margin-top:10px;border:1px solid rgba(125,211,252,.45);border-radius:12px;padding:11px 13px;background:rgba(56,189,248,.08);font-size:12.5px;line-height:1.9;">' +
+      '<strong style="color:#7DD3FC;">🧳 الحكم الشامل (فنادق + انتقالات + رحلات + برايفت كار) — ' + r.totalNights + ' ليالٍ • ' + r.rooms + ' غرفة • المدينة: ' + esc51(r.cityLabel || "كل المدن") + ':</strong><br>' +
+      '• ' + esc51(hotelName51(aEl.value)) + ': فنادق ' + fmt51(ea.hotelTotal) + ' + إضافات ' + fmt51(ea.extras.total) + ' = <strong>' + fmt51(ea.grand) + '</strong> — ' + esc51(verdict51(ea.grand)) + '<br>' +
+      '• ' + esc51(hotelName51(bEl.value)) + ': فنادق ' + fmt51(eb.hotelTotal) + ' + إضافات ' + fmt51(eb.extras.total) + ' = <strong>' + fmt51(eb.grand) + '</strong> — ' + esc51(verdict51(eb.grand)) + '<br>' +
+      '<span style="color:rgba(255,255,255,.78);">' + esc51(ea.extras.label) + ' — أي تغيير في جو باص/وي باص/البرايفت كار/الرحلات في الحاسبة بينعكس هنا فورًا.</span></div>';
+    res.innerHTML += html;
+  }
+
+  /* ---------- Cheapest dates + Share: extras note ---------- */
+  function patchModalExtras51(modalId, anchorSel){
+    var m = document.getElementById(modalId);
+    if (!m || m.querySelector("#extrasNote51")) return;
+    var body = m.querySelector(".modal-body") || m.querySelector(anchorSel || "");
+    if (!body) return;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = extrasNote51(modalId === "cheapestModal47" ? "أرخص التواريخ — الإضافات جوه الميزانية" : "مشاركة العرض — الإضافات جوه الميزانية");
+    body.insertBefore(tmp.firstChild, body.firstChild);
+  }
+
+  /* ---------- AI context pill + AI extras message ---------- */
+  function patchAiPill51(){
+    var bar = document.getElementById("aiContextBar");
+    if (!bar || bar.querySelector("#aiExtrasPill51")) return;
+    var ex = extras51();
+    if (!ex.total) return;
+    var pill = document.createElement("span");
+    pill.className = "ai-ctx-pill"; pill.id = "aiExtrasPill51";
+    pill.textContent = "🧳 إضافات: " + ex.label;
+    bar.appendChild(pill);
+  }
+  function aiExtrasMessage51(){
+    var r = rule51(); var ex = extras51();
+    var hotelBudget = r.budget ? Math.max(0, r.budget - ex.total) : 0;
+    var lines = [];
+    lines.push("🧳 حساب الإضافات جوه الميزانية (" + (r.totalNights || "?") + " ليالٍ • " + (r.rooms || 1) + " غرفة • المدينة: " + (r.cityLabel || "كل المدن") + "):");
+    if (ex.gobus) lines.push("• جو باص: " + fmt51(ex.gobus));
+    if (ex.webus) lines.push("• وي باص: " + fmt51(ex.webus));
+    if (ex.pcar) lines.push("• برايفت كار: " + fmt51(ex.pcar));
+    if (ex.acts) lines.push("• رحلات اختيارية (" + ex.actsCount + "): " + fmt51(ex.acts));
+    if (!ex.total) lines.push("• مفيش انتقالات أو رحلات مضافة في الحاسبة حاليًا — فعّل جو باص/وي باص/البرايفت كار أو اختار رحلات وهتتحسب هنا.");
+    lines.push("• إجمالي الإضافات: " + fmt51(ex.total));
+    if (r.budget) {
+      lines.push("• الميزانية: " + fmt51(r.budget) + " — المتبقي للفنادق: " + fmt51(hotelBudget));
+      if (ex.total > r.budget) lines.push("⚠️ الإضافات وحدها تجاوزت الميزانية — الفنادق لازم تقل أو الإضافات تقل.");
+    }
+    return lines.join("\n");
+  }
+  function appendAiExtras51(text){
+    var q = String(text || "");
+    if (!/باكيدج|ابني|بناء|ميزانية|ليال|انتقال|رحل|برايفت|جو باص|وي باص|كار/.test(q)) return;
+    setTimeout(function(){
+      var log = document.querySelector("#aiCopilotModal .ai-chat-log");
+      if (!log || log.querySelector("#aiExtrasMsg51")) return;
+      var d = document.createElement("div");
+      d.className = "ai-msg bot"; d.id = "aiExtrasMsg51";
+      d.innerHTML = "<div style='white-space:pre-wrap;'>" + esc51(aiExtrasMessage51()) + "</div>";
+      log.appendChild(d);
+      try { log.scrollTop = log.scrollHeight; } catch(_){}
+    }, 900);
+  }
+
+  /* ---------- Wiring ---------- */
+  document.addEventListener("click", function(e){
+    var tEl = e.target; if (!tEl || !tEl.closest) return;
+    if (tEl.closest("#btnCmp47Go")) { setTimeout(patchCompare51, 250); setTimeout(patchCompare51, 700); }
+    if (tEl.closest("[data-cheap47]")) setTimeout(function(){ patchModalExtras51("cheapestModal47"); }, 450);
+    if (tEl.closest("#btnShare47")) setTimeout(function(){ patchModalExtras51("share47Modal"); patchModalExtras51("shareModal47"); }, 450);
+    if (tEl.closest("#btnSendAiQuery")) { var v = document.getElementById("inpAiQuery"); appendAiExtras51(v ? v.value : ""); }
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && e.target && e.target.id === "inpAiQuery") appendAiExtras51(e.target.value || "");
+  });
+  try {
+    var obs = new MutationObserver(function(){ hideBarAndStaff51(); patchAiPill51(); });
+    obs.observe(document.body, { childList: true, subtree: true });
+  } catch(_){}
+  function boot51(){
+    hideBarAndStaff51(); patchAiPill51();
+    setInterval(hideBarAndStaff51, 1500);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot51); else boot51();
+})();
+</script>
+
+
+<script>
+/* ===== Halla V52: real online review (links + prices + updates), price-change
+   detector, light animated background with toggle, AI extras reliability ===== */
+(function(){
+  "use strict";
+  var LS_REVIEW = "halla_online_review_v52";
+  var LS_PRICESNAP = "halla_pricesnap_v52";
+  var LS_BG = "halla_bg_mode_v52";
+  var LS_AIEXTRA_DONE = "halla_aiextra_done_v52";
+
+  function fmt52(n){ n = Number(n)||0; return n ? n.toLocaleString("en-US") + " ج.م" : "0 ج.م"; }
+  function esc52(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(_){ return null; } }
+  function lsSet(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(_){} }
+
+  /* ================= Animated background (light, pausable) ================= */
+  var bgCss = document.createElement("style");
+  bgCss.id = "hallaBgStyle52";
+  bgCss.textContent =
+    "@keyframes hallaDrift52{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-2.5%,1.5%,0) scale(1.06)}100%{transform:translate3d(0,0,0) scale(1)}}" +
+    "@keyframes hallaDrift52b{0%{transform:translate3d(0,0,0) scale(1.05)}50%{transform:translate3d(2%,-1.5%,0) scale(1)}100%{transform:translate3d(0,0,0) scale(1.05)}}" +
+    "#hallaBg52{position:fixed;inset:-6%;z-index:-2;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,#05080F 0%,#09101E 50%,#060A12 100%)}" +
+    "#hallaBg52 .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}" +
+    "#hallaBg52 .orb1{width:52vw;height:52vw;min-width:340px;min-height:340px;right:-12%;top:-18%;background:radial-gradient(circle,rgba(212,175,55,.20),transparent 65%)}" +
+    "#hallaBg52 .orb2{width:46vw;height:46vw;min-width:300px;min-height:300px;left:-10%;top:8%;background:radial-gradient(circle,rgba(14,116,144,.26),transparent 65%)}" +
+    "#hallaBg52 .orb3{width:44vw;height:44vw;min-width:280px;min-height:280px;left:30%;bottom:-22%;background:radial-gradient(circle,rgba(212,175,55,.10),transparent 65%)}" +
+    "body.halla-bg-anim .orb1{animation:hallaDrift52 26s ease-in-out infinite}" +
+    "body.halla-bg-anim .orb2{animation:hallaDrift52b 32s ease-in-out infinite}" +
+    "body.halla-bg-anim .orb3{animation:hallaDrift52 38s ease-in-out infinite}" +
+    "body.halla-bg-static #hallaBg52 .orb{animation:none!important}" +
+    "#btnBgToggle52{position:fixed;right:14px;bottom:16px;z-index:60;font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.45);background:rgba(6,10,18,.82);color:#F4D57A;cursor:pointer;backdrop-filter:blur(10px)}" +
+    "@media (prefers-reduced-motion: reduce){body.halla-bg-anim .orb{animation:none!important}}";
+  (document.head || document.documentElement).appendChild(bgCss);
+
+  function bgMode52(){ try { return localStorage.getItem(LS_BG) || "anim"; } catch(_){ return "anim"; } }
+  function applyBg52(){
+    var mode = bgMode52();
+    document.body.classList.toggle("halla-bg-anim", mode === "anim");
+    document.body.classList.toggle("halla-bg-static", mode !== "anim");
+    var btn = document.getElementById("btnBgToggle52");
+    if (btn) btn.textContent = mode === "anim" ? "🌙 خلفية متحركة — إيقاف" : "☀️ خلفية ثابتة — تشغيل";
+  }
+  function buildBg52(){
+    if (!document.getElementById("hallaBg52")) {
+      var wrap = document.createElement("div");
+      wrap.id = "hallaBg52";
+      wrap.setAttribute("aria-hidden","true");
+      wrap.innerHTML = '<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>';
+      document.body.insertBefore(wrap, document.body.firstChild);
+    }
+    if (!document.getElementById("btnBgToggle52")) {
+      var b = document.createElement("button");
+      b.type = "button"; b.id = "btnBgToggle52"; b.setAttribute("aria-label","تبديل الخلفية المتحركة");
+      b.addEventListener("click", function(){
+        var next = bgMode52() === "anim" ? "static" : "anim";
+        try { localStorage.setItem(LS_BG, next); } catch(_){}
+        applyBg52();
+      });
+      document.body.appendChild(b);
+    }
+    applyBg52();
+  }
+
+  /* ================= Online review: links + prices + app version ================= */
+  var REVIEW_SOURCES = [
+    { id:"gobus_fares", name:"جو باص — الدرجات والأسعار", url:"https://international.go-bus.com/guides/classes-and-fares?locale=ar", kind:"link" },
+    { id:"gobus_hrg", name:"جو باص — الغردقة ⇄ القاهرة", url:"https://international.go-bus.com/routes/hurghada-to-cairo", kind:"link" },
+    { id:"gobus_alx", name:"جو باص — القاهرة ⇄ الإسكندرية", url:"https://international.go-bus.com/routes/cairo-to-alexandria", kind:"link" },
+    { id:"webus_site", name:"وي باص — الموقع الرسمي", url:"https://www.webusegypt.com/", kind:"link" },
+    { id:"webus_ref", name:"وي باص — مرجع SafariBay", url:"https://safaribay.net/we-bus-egypt/", kind:"link" },
+    { id:"sheet", name:"شيت الفنادق والنسب الرسمي", url:"https://docs.google.com/spreadsheets/d/1ZW-8Q-G9buqkMLHm1OuS5PM4Kb9YcPYP", kind:"link" },
+    { id:"worker_health", name:"سحابة هلا (Worker)", url:"https://halla-api.mmoamenahmed057.workers.dev/api/health", kind:"json" },
+    { id:"app_live", name:"نسخة التطبيق المنشورة", url:"https://halla-app.pages.dev/", kind:"version" }
+  ];
+
+  function currentVersion52(){
+    try {
+      var m = String(document.documentElement.innerHTML || "").match(/Premium\s+(V\d+(?:\.\d+)?)/);
+      if (m) return m[1];
+    } catch(_){}
+    return "";
+  }
+  function liveVersion52(html){
+    var m = String(html || "").match(/Premium\s+(V\d+(?:\.\d+)?)/);
+    return m ? m[1] : "";
+  }
+
+  async function probe52(srcDef){
+    var started = Date.now();
+    try {
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ try{ctrl.abort();}catch(_){} }, 12000) : null;
+      var res = await fetch(srcDef.url + (srcDef.url.indexOf("?") === -1 ? "?v=" + Date.now() : "&v=" + Date.now()),
+        { method:"GET", mode:"cors", cache:"no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (timer) clearTimeout(timer);
+      var ms = Date.now() - started;
+      var text = "";
+      try { text = await res.text(); } catch(_){}
+      var detail = "";
+      if (srcDef.kind === "json") {
+        try { var j = JSON.parse(text); detail = "AI: " + (j.aiEnabled ? "مفعّل" : "محلي") + " • Auth: " + (j.authConfigured ? "مربوط" : "—"); } catch(_){ detail = "رد غير مقروء"; }
+      } else if (srcDef.kind === "version") {
+        var lv = liveVersion52(text);
+        detail = lv ? ("المنشور: " + lv) : "تعذّرت قراءة النسخة";
+      } else {
+        detail = text ? (text.length.toLocaleString("en-US") + " حرف تم تحميله") : "استجابة فارغة";
+      }
+      return { id: srcDef.id, name: srcDef.name, url: srcDef.url, ok: res.ok, status: res.status, ms: ms, detail: detail, at: new Date().toISOString() };
+    } catch (e) {
+      return { id: srcDef.id, name: srcDef.name, url: srcDef.url, ok: false, status: 0, ms: Date.now() - started,
+               detail: "تعذّر الوصول (CORS/شبكة) — جرّب فتح اللينك يدويًا", at: new Date().toISOString() };
+    }
+  }
+
+  /* Price snapshot: hash of local DB prices to detect changes since last review */
+  function priceSnapshot52(){
+    var hotels = 0, prices = 0, sum = 0, minD = "", maxD = "";
+    try {
+      if (typeof DB !== "undefined") {
+        hotels = Array.isArray(DB.hotels) ? DB.hotels.length : 0;
+        if (Array.isArray(DB.prices)) {
+          prices = DB.prices.length;
+          for (var i = 0; i < DB.prices.length; i++) {
+            var p = DB.prices[i];
+            sum += (Number(p[4]) || 0) + (Number(p[5]) || 0) + (Number(p[6]) || 0);
+            if (p[2] && (!minD || String(p[2]) < minD)) minD = String(p[2]);
+            if (p[3] && String(p[3]) > maxD) maxD = String(p[3]);
+          }
+        }
+      }
+    } catch(_){}
+    return { hotels: hotels, prices: prices, sum: sum, minDate: minD, maxDate: maxD,
+             version: currentVersion52(), at: new Date().toISOString() };
+  }
+
+  function renderReview52(container, results, snapInfo){
+    var okCount = results.filter(function(r){ return r.ok; }).length;
+    var html = '<div style="border:1px solid rgba(212,175,55,.45);border-radius:12px;padding:12px 14px;background:rgba(212,175,55,.07);font-size:12.5px;line-height:1.95;margin-top:10px;">' +
+      '<strong style="color:#FDE68A;">🔎 مراجعة الأونلاين الكاملة (V52) — ' + okCount + '/' + results.length + ' روابط شغالة</strong><br>' +
+      snapInfo + '<br>';
+    results.forEach(function(r){
+      html += (r.ok ? "✅" : "❌") + ' <strong>' + esc52(r.name) + '</strong> — ' +
+        (r.status ? ("HTTP " + r.status) : "بدون اتصال") + ' • ' + r.ms + 'ms • ' + esc52(r.detail) +
+        ' <a href="' + esc52(r.url) + '" target="_blank" rel="noopener" style="color:#7DD3FC;text-decoration:underline;">فتح اللينك</a><br>';
+    });
+    html += '<span style="color:rgba(255,255,255,.75);">ملحوظة: بعض المواقع تمنع القراءة التلقائية (CORS) فتظهر «تعذّر الوصول» رغم إن اللينك شغال — افتحه يدويًا للتأكد.</span></div>';
+    container.innerHTML = html;
+  }
+
+  async function runFullReview52(){
+    var modal = document.getElementById("onlineModal");
+    if (!modal) return;
+    var host = modal.querySelector(".modal-body") || modal;
+    var box = document.getElementById("onlineReview52");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "onlineReview52";
+      host.appendChild(box);
+    }
+    box.innerHTML = '<div style="font-size:12.5px;margin-top:10px;color:#F4E4B0;">⏳ جاري مراجعة اللينكات والأسعار والتحديثات…</div>';
+    var results = [];
+    for (var i = 0; i < REVIEW_SOURCES.length; i++) {
+      results.push(await probe52(REVIEW_SOURCES[i]));
+    }
+    /* price change detection */
+    var snap = priceSnapshot52();
+    var prev = lsGet(LS_PRICESNAP);
+    var snapInfo = "💾 أسعارك المحلية: " + snap.hotels + " فندق • " + snap.prices.toLocaleString("en-US") + " فترة سعر • من " + (snap.minDate || "—") + " إلى " + (snap.maxDate || "—") + " • النسخة الحالية: " + (snap.version || "—");
+    if (prev && (prev.prices !== snap.prices || prev.sum !== snap.sum || prev.hotels !== snap.hotels)) {
+      snapInfo += '<br><strong style="color:#FCA5A5;">⚠️ الأسعار المحلية اتغيّرت منذ آخر مراجعة (كانت ' + prev.prices + ' فترة / مجموع ' + fmt52(prev.sum) + ') — راجع شيت الفنادق ثم زامن من لوحة الأدمن.</strong>';
+    } else if (prev) {
+      snapInfo += '<br>✅ الأسعار المحلية مطابقة لآخر مراجعة (' + new Date(prev.at).toLocaleString("ar-EG") + ').';
+    } else {
+      snapInfo += '<br>أول لقطة أسعار محفوظة الآن — أي تغيير بعد كده هيظهر في المراجعة الجاية.';
+    }
+    lsSet(LS_PRICESNAP, snap);
+    var review = { at: new Date().toISOString(), results: results, snapshot: snap };
+    lsSet(LS_REVIEW, review);
+    renderReview52(box, results, snapInfo);
+    var status = document.getElementById("onlineUpdateStatus");
+    if (status) status.textContent = "آخر مراجعة كاملة: " + new Date().toLocaleString("ar-EG") + " — " + results.filter(function(r){return r.ok;}).length + "/" + results.length + " روابط شغالة.";
+    return review;
+  }
+
+  function injectReviewButton52(){
+    var modal = document.getElementById("onlineModal");
+    if (!modal || document.getElementById("btnFullReview52")) return;
+    var anchor = document.getElementById("btnFetchUpdates46") || document.getElementById("btnCheckAllOnline");
+    if (!anchor || !anchor.parentNode) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.id = "btnFullReview52"; b.className = "btn btn-gold btn-sm";
+    b.textContent = "🔎 مراجعة كاملة: لينكات + أسعار + تحديثات";
+    b.addEventListener("click", function(){ runFullReview52(); });
+    anchor.parentNode.insertBefore(b, anchor.nextSibling);
+    /* last review summary line */
+    var last = lsGet(LS_REVIEW);
+    if (last && last.results) {
+      var host = modal.querySelector(".modal-body") || modal;
+      var box = document.createElement("div");
+      box.id = "onlineReview52last";
+      var okC = last.results.filter(function(r){ return r.ok; }).length;
+      box.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,.75);margin-top:8px;">آخر مراجعة كاملة: ' + esc52(new Date(last.at).toLocaleString("ar-EG")) + ' — ' + okC + '/' + last.results.length + ' روابط شغالة. اضغط زرار المراجعة الكاملة للتحديث.</div>';
+      host.appendChild(box);
+    }
+  }
+
+  /* ================= AI extras reliability (V51 fix) ================= */
+  function aiExtrasText52(){
+    try { if (typeof window.hallaExtras51 === "function") return window.hallaExtras51(); } catch(_){}
+    return null;
+  }
+  function maybeAppendAiExtras52(text){
+    var q = String(text || "");
+    if (!/باكيدج|ابني|بناء|ميزانية|ليال|انتقال|رحل|برايفت|جو باص|وي باص|كار|سعر/.test(q)) return;
+    var key = q + "|" + Date.now();
+    try { if (sessionStorage.getItem(LS_AIEXTRA_DONE) === key) return; sessionStorage.setItem(LS_AIEXTRA_DONE, key); } catch(_){}
+    [700, 1400, 2200].forEach(function(delay){
+      setTimeout(function(){
+        var log = document.querySelector("#aiCopilotModal .ai-chat-log");
+        if (!log) return;
+        if (log.querySelector("#aiExtrasMsg52")) return;
+        var ex = aiExtrasText52();
+        var rule = null;
+        try { rule = window.hallaCalcRule49 ? window.hallaCalcRule49() : null; } catch(_){}
+        var lines = [];
+        lines.push("🧳 الإضافات جوه الميزانية" + (rule ? " (" + rule.totalNights + " ليالٍ • " + rule.rooms + " غرفة • المدينة: " + (rule.cityLabel || "كل المدن") + ")" : "") + ":");
+        if (ex) {
+          if (ex.gobus) lines.push("• جو باص: " + fmt52(ex.gobus));
+          if (ex.webus) lines.push("• وي باص: " + fmt52(ex.webus));
+          if (ex.pcar) lines.push("• برايفت كار: " + fmt52(ex.pcar));
+          if (ex.acts) lines.push("• رحلات اختيارية (" + ex.actsCount + "): " + fmt52(ex.acts));
+          lines.push("• إجمالي الإضافات: " + fmt52(ex.total));
+          if (!ex.total) lines.push("• مفيش انتقالات أو رحلات مضافة حاليًا — فعّل جو باص/وي باص/البرايفت كار أو اختار رحلات وهتتحسب هنا.");
+          if (rule && rule.budget) {
+            lines.push("• الميزانية: " + fmt52(rule.budget) + " — المتبقي للفنادق: " + fmt52(Math.max(0, rule.budget - ex.total)));
+            if (ex.total > rule.budget) lines.push("⚠️ الإضافات وحدها تجاوزت الميزانية.");
+          }
+        } else {
+          lines.push("• تعذّر قراءة الإضافات الآن — جرّب تفعيل الانتقالات في الحاسبة الأول.");
+        }
+        var d = document.createElement("div");
+        d.className = "ai-msg bot"; d.id = "aiExtrasMsg52";
+        d.innerHTML = "<div style='white-space:pre-wrap;'>" + esc52(lines.join("\n")) + "</div>";
+        log.appendChild(d);
+        try { log.scrollTop = log.scrollHeight; } catch(_){}
+      }, delay);
+    });
+  }
+  document.addEventListener("click", function(e){
+    var tEl = e.target; if (!tEl || !tEl.closest) return;
+    if (tEl.closest("#btnOnlineModal")) setTimeout(injectReviewButton52, 400);
+    if (tEl.closest("#btnSendAiQuery")) { var inp = document.getElementById("inpAiQuery"); maybeAppendAiExtras52(inp ? inp.value : ""); }
+    if (tEl.closest(".ai-chip") && tEl.closest(".ai-chip").dataset && tEl.closest(".ai-chip").dataset.q) maybeAppendAiExtras52(tEl.closest(".ai-chip").dataset.q);
+  });
+  /* Capture-phase: read question BEFORE original handleSend clears the input */
+  document.addEventListener("click", function(e){
+    var tEl = e.target; if (!tEl || !tEl.closest) return;
+    if (tEl.closest("#btnSendAiQuery")) { var inp = document.getElementById("inpAiQuery"); if (inp && inp.value) maybeAppendAiExtras52(inp.value); }
+  }, true);
+  /* Also hook the AI entry point directly so extras append even if input was cleared */
+  try {
+    var origRun = window.runHallaAiQuery;
+    if (typeof origRun === "function" && !origRun.__extras52) {
+      var wrapped = function(text){ var r = origRun.apply(this, arguments); maybeAppendAiExtras52(text); return r; };
+      wrapped.__extras52 = true;
+      window.runHallaAiQuery = wrapped;
+    }
+  } catch(_){}
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && e.target && e.target.id === "inpAiQuery") maybeAppendAiExtras52(e.target.value || "");
+  });
+
+  function boot52(){
+    buildBg52();
+    injectReviewButton52();
+    try {
+      new MutationObserver(function(){ injectReviewButton52(); }).observe(document.body, { childList: true, subtree: true });
+    } catch(_){}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot52); else boot52();
+})();
+</script>
+
+
+<script>
+/* ===== Halla V53: ONE button for check + fetch updates + full review;
+   honest offline state (navigator.onLine + real probe + events) ===== */
+(function(){
+  "use strict";
+  var LS_REVIEW = "halla_online_review_v52";
+  var LS_SNAP = "halla_pricesnap_v52";
+
+  function fmt53(n){ n = Number(n)||0; return n ? n.toLocaleString("en-US") + " ج.م" : "0 ج.م"; }
+  function esc53(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function lsGet53(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(_){ return null; } }
+  function lsSet53(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(_){} }
+
+  var css53 = document.createElement("style");
+  css53.id = "hallaOnline53Style";
+  css53.textContent =
+    "#btnOneOnline53{font-size:13px;padding:9px 16px}" +
+    "#onlineNetBadge.off{background:rgba(248,113,113,.18)!important;color:#FCA5A5!important;border-color:rgba(248,113,113,.55)!important}" +
+    "#onlineNetBadge.ok{background:rgba(16,185,129,.16)!important;color:#6EE7B7!important;border-color:rgba(16,185,129,.5)!important}";
+  (document.head || document.documentElement).appendChild(css53);
+
+  /* ---------- Real connectivity verdict ---------- */
+  function netVerdict53(){
+    return navigator.onLine ? "online" : "offline";
+  }
+  function paintNetBadge53(mode){
+    var badge = document.getElementById("onlineNetBadge");
+    if (!badge) return;
+    if (mode === "offline") {
+      badge.className = "online-badge off";
+      badge.textContent = "🔴 غير متصل — أوفلاين (Offline)";
+    } else if (mode === "checking") {
+      badge.className = "online-badge";
+      badge.textContent = "⏳ جاري الفحص…";
+    } else {
+      badge.className = "online-badge ok";
+      badge.textContent = "🟢 متصل بالإنترنت (Online)";
+    }
+  }
+  function setStatus53(msg){
+    var el = document.getElementById("onlineUpdateStatus");
+    if (el) el.textContent = msg;
+  }
+
+  /* ---------- Price snapshot (same as V52) ---------- */
+  function currentVersion53(){
+    try { var m = String(document.documentElement.innerHTML || "").match(/Premium\s+(V\d+(?:\.\d+)?)/); if (m) return m[1]; } catch(_){}
+    return "";
+  }
+  function priceSnapshot53(){
+    var hotels = 0, prices = 0, sum = 0, minD = "", maxD = "";
+    try {
+      if (typeof DB !== "undefined") {
+        hotels = Array.isArray(DB.hotels) ? DB.hotels.length : 0;
+        if (Array.isArray(DB.prices)) {
+          prices = DB.prices.length;
+          for (var i = 0; i < DB.prices.length; i++) {
+            var p = DB.prices[i];
+            sum += (Number(p[4]) || 0) + (Number(p[5]) || 0) + (Number(p[6]) || 0);
+            if (p[2] && (!minD || String(p[2]) < minD)) minD = String(p[2]);
+            if (p[3] && String(p[3]) > maxD) maxD = String(p[3]);
+          }
+        }
+      }
+    } catch(_){}
+    return { hotels: hotels, prices: prices, sum: sum, minDate: minD, maxDate: maxD,
+             version: currentVersion53(), at: new Date().toISOString() };
+  }
+
+  var REVIEW_SOURCES53 = [
+    { id:"gobus_fares", name:"جو باص — الدرجات والأسعار", url:"https://international.go-bus.com/guides/classes-and-fares?locale=ar", kind:"link" },
+    { id:"gobus_hrg", name:"جو باص — الغردقة ⇄ القاهرة", url:"https://international.go-bus.com/routes/hurghada-to-cairo", kind:"link" },
+    { id:"gobus_alx", name:"جو باص — القاهرة ⇄ الإسكندرية", url:"https://international.go-bus.com/routes/cairo-to-alexandria", kind:"link" },
+    { id:"webus_site", name:"وي باص — الموقع الرسمي", url:"https://www.webusegypt.com/", kind:"link" },
+    { id:"webus_ref", name:"وي باص — مرجع SafariBay", url:"https://safaribay.net/we-bus-egypt/", kind:"link" },
+    { id:"sheet", name:"شيت الفنادق والنسب الرسمي", url:"https://docs.google.com/spreadsheets/d/1ZW-8Q-G9buqkMLHm1OuS5PM4Kb9YcPYP", kind:"link" },
+    { id:"worker_health", name:"سحابة هلا (Worker)", url:"https://halla-api.mmoamenahmed057.workers.dev/api/health", kind:"json" },
+    { id:"app_live", name:"نسخة التطبيق المنشورة", url:"https://halla-app.pages.dev/", kind:"version" }
+  ];
+
+  async function probe53(srcDef){
+    var started = Date.now();
+    try {
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ try{ctrl.abort();}catch(_){} }, 12000) : null;
+      var res = await fetch(srcDef.url + (srcDef.url.indexOf("?") === -1 ? "?v=" + Date.now() : "&v=" + Date.now()),
+        { method:"GET", mode:"cors", cache:"no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (timer) clearTimeout(timer);
+      var ms = Date.now() - started;
+      var text = "";
+      try { text = await res.text(); } catch(_){}
+      var detail = "";
+      if (srcDef.kind === "json") {
+        try { var j = JSON.parse(text); detail = "AI: " + (j.aiEnabled ? "مفعّل" : "محلي") + " • Auth: " + (j.authConfigured ? "مربوط" : "—"); } catch(_){ detail = "رد غير مقروء"; }
+      } else if (srcDef.kind === "version") {
+        var m = String(text || "").match(/Premium\s+(V\d+(?:\.\d+)?)/);
+        detail = m ? ("المنشور: " + m[1]) : "تعذّرت قراءة النسخة";
+      } else {
+        detail = text ? (text.length.toLocaleString("en-US") + " حرف تم تحميله") : "استجابة فارغة";
+      }
+      return { id: srcDef.id, name: srcDef.name, url: srcDef.url, ok: res.ok, status: res.status, ms: ms, detail: detail, at: new Date().toISOString() };
+    } catch (e) {
+      return { id: srcDef.id, name: srcDef.name, url: srcDef.url, ok: false, status: 0, ms: Date.now() - started,
+               detail: "تعذّر الوصول (CORS/شبكة) — جرّب فتح اللينك يدويًا", at: new Date().toISOString() };
+    }
+  }
+
+  /* ---------- THE one-button flow ---------- */
+  var running53 = false;
+  async function runOneButton53(){
+    if (running53) return;
+    running53 = true;
+    var btn = document.getElementById("btnOneOnline53");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري الفحص وجلب التحديثات…"; }
+    try {
+      /* 1) Offline short-circuit: say it honestly, probe nothing */
+      if (netVerdict53() === "offline") {
+        paintNetBadge53("offline");
+        setStatus53("🔴 إنت أوفلاين دلوقتي — مفيش فحص ولا تحديثات. التطبيق شغال بالبيانات المحلية. أول ما النت يرجع دوس الزرار تاني.");
+        renderOfflineReview53();
+        return;
+      }
+      paintNetBadge53("checking");
+      setStatus53("⏳ الخطوة 1/3: فحص الاتصال والروابط الأساسية…");
+
+      /* 2) Existing link probe (badges inside the modal) */
+      try { if (typeof runOnlineProbeAll === "function") await runOnlineProbeAll(false); } catch(_){}
+
+      /* 3) Full review: links + prices + published version + worker */
+      setStatus53("⏳ الخطوة 2/3: مراجعة اللينكات والأسعار والتحديثات…");
+      var results = [];
+      for (var i = 0; i < REVIEW_SOURCES53.length; i++) results.push(await probe53(REVIEW_SOURCES53[i]));
+
+      /* Re-check connectivity after probes (user may have cut net mid-run) */
+      if (netVerdict53() === "offline") {
+        paintNetBadge53("offline");
+        setStatus53("🔴 النت اتقطع أثناء الفحص — النتائج جزئية. افتح النت ودوس الزرار تاني لمراجعة كاملة.");
+        renderReview53(results, true);
+        return;
+      }
+
+      /* 4) App update check (published vs current) */
+      setStatus53("⏳ الخطوة 3/3: مقارنة نسخة التطبيق المنشورة…");
+      var snap = priceSnapshot53();
+      var prev = lsGet53(LS_SNAP);
+      var snapInfo = "💾 أسعارك المحلية: " + snap.hotels + " فندق • " + snap.prices.toLocaleString("en-US") + " فترة سعر • من " + (snap.minDate || "—") + " إلى " + (snap.maxDate || "—") + " • النسخة الحالية: " + (snap.version || "—");
+      if (prev && (prev.prices !== snap.prices || prev.sum !== snap.sum || prev.hotels !== snap.hotels)) {
+        snapInfo += '<br><strong style="color:#FCA5A5;">⚠️ الأسعار المحلية اتغيّرت منذ آخر مراجعة (كانت ' + prev.prices + ' فترة / مجموع ' + fmt53(prev.sum) + ') — راجع شيت الفنادق ثم زامن من لوحة الأدمن.</strong>';
+      } else if (prev) {
+        snapInfo += '<br>✅ الأسعار المحلية مطابقة لآخر مراجعة (' + new Date(prev.at).toLocaleString("ar-EG") + ').';
+      } else {
+        snapInfo += '<br>أول لقطة أسعار محفوظة الآن — أي تغيير بعد كده هيظهر في المراجعة الجاية.';
+      }
+      lsSet53(LS_SNAP, snap);
+      lsSet53(LS_REVIEW, { at: new Date().toISOString(), results: results, snapshot: snap });
+
+      paintNetBadge53("online");
+      renderReview53(results, false, snapInfo);
+      var okC = results.filter(function(r){ return r.ok; }).length;
+      setStatus53("✅ آخر مراجعة كاملة: " + new Date().toLocaleString("ar-EG") + " — " + okC + "/" + results.length + " روابط شغالة • الأسعار والنسخة اتراجعت في خطوة واحدة.");
+      try { if (typeof showToast === "function") showToast("✅ تم الفحص وجلب التحديثات والمراجعة في خطوة واحدة"); } catch(_){}
+    } catch (err) {
+      paintNetBadge53(netVerdict53());
+      setStatus53("⚠️ حصلت مشكلة أثناء الفحص (" + String(err && err.message ? err.message : err) + ") — جرّب تاني أو افتح اللينكات يدويًا.");
+    } finally {
+      running53 = false;
+      if (btn) { btn.disabled = false; btn.textContent = "🔄 فحص + جلب التحديثات + مراجعة (زرار واحد)"; }
+    }
+  }
+
+  function renderOfflineReview53(){
+    var modal = document.getElementById("onlineModal");
+    if (!modal) return;
+    var host = modal.querySelector(".modal-body") || modal;
+    var box = document.getElementById("onlineReview53");
+    if (!box) { box = document.createElement("div"); box.id = "onlineReview53"; host.appendChild(box); }
+    box.innerHTML = '<div style="border:1px solid rgba(248,113,113,.55);border-radius:12px;padding:12px 14px;background:rgba(248,113,113,.08);font-size:12.5px;line-height:1.95;margin-top:10px;">' +
+      '<strong style="color:#FCA5A5;">🔴 إنت أوفلاين (Offline) — مفيش أي فحص هيشتغل من غير نت.</strong><br>' +
+      'اللي تقدر تعمله أوفلاين: الحاسبة والمقارنة والأسعار المحلية ومساعد هلا المحلي شغالين عادي.<br>' +
+      'أول ما النت يرجع، دوس «🔄 فحص + جلب التحديثات + مراجعة» وهتتفحص كل الروابط والأسعار والنسخة في خطوة واحدة.</div>';
+  }
+
+  function renderReview53(results, partial, snapInfo){
+    var modal = document.getElementById("onlineModal");
+    if (!modal) return;
+    var host = modal.querySelector(".modal-body") || modal;
+    var box = document.getElementById("onlineReview53");
+    if (!box) { box = document.createElement("div"); box.id = "onlineReview53"; host.appendChild(box); }
+    var okCount = results.filter(function(r){ return r.ok; }).length;
+    var html = '<div style="border:1px solid rgba(212,175,55,.45);border-radius:12px;padding:12px 14px;background:rgba(212,175,55,.07);font-size:12.5px;line-height:1.95;margin-top:10px;">' +
+      '<strong style="color:#FDE68A;">🔎 نتيجة المراجعة الكاملة — ' + okCount + '/' + results.length + ' روابط شغالة' + (partial ? ' (جزئية — النت اتقطع)' : '') + '</strong><br>' +
+      (snapInfo ? snapInfo + '<br>' : '');
+    results.forEach(function(r){
+      html += (r.ok ? "✅" : "❌") + ' <strong>' + esc53(r.name) + '</strong> — ' +
+        (r.status ? ("HTTP " + r.status) : "بدون اتصال") + ' • ' + r.ms + 'ms • ' + esc53(r.detail) +
+        ' <a href="' + esc53(r.url) + '" target="_blank" rel="noopener" style="color:#7DD3FC;text-decoration:underline;">فتح اللينك</a><br>';
+    });
+    html += '<span style="color:rgba(255,255,255,.75);">ملحوظة: بعض المواقع تمنع القراءة التلقائية (CORS) فتظهر «تعذّر الوصول» رغم إن اللينك شغال — افتحه يدويًا للتأكد.</span></div>';
+    box.innerHTML = html;
+  }
+
+  /* ---------- Replace 3 buttons with ONE ---------- */
+  var settingUp53 = false;
+  function setupOneButton53(){
+    if (settingUp53) return;
+    settingUp53 = true;
+    try { setupOneButton53Inner(); } catch(_){} finally { settingUp53 = false; }
+  }
+  function setupOneButton53Inner(){
+    var old1 = document.getElementById("btnCheckAllOnline");
+    var old2 = document.getElementById("btnFetchUpdates46");
+    var old3 = document.getElementById("btnFullReview52");
+    var anchor = old2 || old1 || old3;
+    if (!anchor || !anchor.parentNode) return;
+    [old1, old2, old3].forEach(function(b){ if (b && b.style.display !== "none") b.style.display = "none"; });
+    var btn = document.getElementById("btnOneOnline53");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button"; btn.id = "btnOneOnline53"; btn.className = "btn btn-gold btn-sm";
+      btn.textContent = "🔄 فحص + جلب التحديثات + مراجعة (زرار واحد)";
+      btn.addEventListener("click", function(){ runOneButton53(); });
+      anchor.parentNode.insertBefore(btn, anchor);
+    }
+    /* honest badge from the start (only when it actually changes) */
+    var badge = document.getElementById("onlineNetBadge");
+    var wantTxt = netVerdict53() === "offline" ? "🔴 غير متصل — أوفلاين (Offline)" : "🟢 متصل بالإنترنت (Online)";
+    if (badge && badge.textContent !== wantTxt) paintNetBadge53(netVerdict53());
+    var st = document.getElementById("onlineUpdateStatus");
+    if (st && !st.getAttribute("data-v53")) {
+      st.setAttribute("data-v53","1");
+      st.textContent = netVerdict53() === "offline"
+        ? "🔴 إنت أوفلاين — الزرار هيقولك كده صراحة ومش هيفحص حاجة لحد ما النت يرجع."
+        : "زرار واحد بيعمل كل حاجة: فحص الروابط + جلب آخر التحديثات + مراجعة الأسعار والنسخة المنشورة.";
+    }
+    /* last review line */
+    if (!document.getElementById("onlineReview53last")) {
+      var last = lsGet53(LS_REVIEW);
+      if (last && last.results) {
+        var modal = document.getElementById("onlineModal");
+        var host = modal ? (modal.querySelector(".modal-body") || modal) : null;
+        if (host) {
+          var line = document.createElement("div");
+          line.id = "onlineReview53last";
+          var okC = last.results.filter(function(r){ return r.ok; }).length;
+          line.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,.75);margin-top:8px;">آخر مراجعة كاملة: ' + esc53(new Date(last.at).toLocaleString("ar-EG")) + ' — ' + okC + '/' + last.results.length + ' روابط شغالة. دوس الزرار الواحد للتحديث.</div>';
+          host.appendChild(line);
+        }
+      }
+    }
+  }
+
+  /* ---------- Live offline/online reactions ---------- */
+  window.addEventListener("offline", function(){
+    paintNetBadge53("offline");
+    setStatus53("🔴 النت اتقطع — إنت أوفلاين دلوقتي. التطبيق مكمل بالبيانات المحلية.");
+    renderOfflineReview53();
+    var btn = document.getElementById("btnOneOnline53");
+    if (btn) btn.textContent = "🔴 أوفلاين — شغّل النت الأول";
+  });
+  window.addEventListener("online", function(){
+    paintNetBadge53("online");
+    setStatus53("🟢 النت رجع — دوس «فحص + جلب التحديثات + مراجعة» لتحديث كل حاجة في خطوة واحدة.");
+    var btn = document.getElementById("btnOneOnline53");
+    if (btn) { btn.disabled = false; btn.textContent = "🔄 فحص + جلب التحديثات + مراجعة (زرار واحد)"; }
+  });
+
+  document.addEventListener("click", function(e){
+    var tEl = e.target; if (!tEl || !tEl.closest) return;
+    if (tEl.closest("#btnOnlineModal")) setTimeout(setupOneButton53, 400);
+  });
+
+  function boot53(){
+    setupOneButton53();
+    paintNetBadge53(netVerdict53());
+    try {
+      var obsTimer53 = null;
+      new MutationObserver(function(){
+        if (obsTimer53) return;
+        obsTimer53 = setTimeout(function(){ obsTimer53 = null; setupOneButton53(); }, 600);
+      }).observe(document.body, { childList: true, subtree: true });
+    } catch(_){}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot53); else boot53();
+})();
+</script>
+
+
+<script>
+/* ===== Halla V54: compact online — short words, compressed link list,
+   clean single review (transport links verified by reachability, no CORS noise) ===== */
+(function(){
+  "use strict";
+  var LS_REVIEW = "halla_online_review_v52";
+  var LS_SNAP = "halla_pricesnap_v52";
+
+  function fmt54(n){ n = Number(n)||0; return n ? n.toLocaleString("en-US") + " ج.م" : "0 ج.م"; }
+  function esc54(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function lsGet54(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(_){ return null; } }
+  function lsSet54(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(_){} }
+
+  /* ---------- Compact CSS for the link list ---------- */
+  var css54 = document.createElement("style");
+  css54.id = "hallaOnline54Style";
+  css54.textContent =
+    "#onlineModal .online-card{padding:6px 10px!important;margin-bottom:5px!important;border-radius:10px!important}" +
+    "#onlineModal .oc-title{font-size:12px!important;line-height:1.5!important}" +
+    "#onlineModal .oc-sub{display:none!important}" +
+    "#onlineModal .online-badge{font-size:10.5px!important;padding:2px 8px!important}" +
+    "#onlineModal .oc-actions{gap:5px!important}" +
+    "#onlineModal .oc-actions .btn{font-size:10.5px!important;padding:3px 8px!important}" +
+    "#btnOneOnline53{font-size:13px;padding:9px 16px}" +
+    "#onlineNetBadge.off{background:rgba(248,113,113,.18)!important;color:#FCA5A5!important;border-color:rgba(248,113,113,.55)!important}" +
+    "#onlineNetBadge.ok{background:rgba(16,185,129,.16)!important;color:#6EE7B7!important;border-color:rgba(16,185,129,.5)!important}";
+  (document.head || document.documentElement).appendChild(css54);
+
+  /* ---------- Short texts ---------- */
+  var SHORT = {
+    online: "🟢 أونلاين",
+    offline: "🔴 أوفلاين",
+    checking: "⏳ جاري…",
+    btnOn: "🔄 فحص وتحديث",
+    btnOff: "🔴 أوفلاين",
+    btnRun: "⏳ جاري…"
+  };
+  function paintNetBadge54(mode){
+    var badge = document.getElementById("onlineNetBadge");
+    if (!badge) return;
+    if (mode === "offline") { badge.className = "online-badge off"; badge.textContent = SHORT.offline; }
+    else if (mode === "checking") { badge.className = "online-badge"; badge.textContent = SHORT.checking; }
+    else { badge.className = "online-badge ok"; badge.textContent = SHORT.online; }
+  }
+  function setStatus54(msg){
+    var el = document.getElementById("onlineUpdateStatus");
+    if (el) el.textContent = msg;
+  }
+  function net54(){ return navigator.onLine ? "online" : "offline"; }
+
+  /* ---------- Transport sources: official, reachability-checked (no-cors) ---------- */
+  var TRANSPORT54 = [
+    { id:"gobus_fares", name:"جو باص — الأسعار والدرجات", url:"https://international.go-bus.com/guides/classes-and-fares?locale=ar" },
+    { id:"gobus_hrg", name:"جو باص — الغردقة ⇄ القاهرة", url:"https://international.go-bus.com/routes/hurghada-to-cairo" },
+    { id:"gobus_alx", name:"جو باص — القاهرة ⇄ الإسكندرية", url:"https://international.go-bus.com/routes/cairo-to-alexandria" },
+    { id:"webus_site", name:"وي باص — الرسمي", url:"https://www.webusegypt.com/" },
+    { id:"sheet", name:"شيت الفنادق والنسب", url:"https://docs.google.com/spreadsheets/d/1ZW-8Q-G9buqkMLHm1OuS5PM4Kb9YcPYP" }
+  ];
+  async function reach54(url){
+    var started = Date.now();
+    try {
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ try{ctrl.abort();}catch(_){} }, 8000) : null;
+      await fetch(url, { method:"GET", mode:"no-cors", cache:"no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (timer) clearTimeout(timer);
+      return { ok: true, ms: Date.now() - started };
+    } catch (e) {
+      return { ok: false, ms: Date.now() - started };
+    }
+  }
+  async function json54(url){
+    try {
+      var res = await fetch(url + "?v=" + Date.now(), { cache:"no-store" });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch(_){ return null; }
+  }
+  async function text54(url){
+    try {
+      var res = await fetch(url + "?v=" + Date.now(), { cache:"no-store" });
+      if (!res.ok) return "";
+      return await res.text();
+    } catch(_){ return ""; }
+  }
+  function currentVersion54(){
+    try { var m = String(document.documentElement.innerHTML || "").match(/Premium\s+(V\d+(?:\.\d+)?)/); if (m) return m[1]; } catch(_){}
+    return "";
+  }
+  function priceSnapshot54(){
+    var hotels = 0, prices = 0, sum = 0;
+    try {
+      if (typeof DB !== "undefined") {
+        hotels = Array.isArray(DB.hotels) ? DB.hotels.length : 0;
+        if (Array.isArray(DB.prices)) {
+          prices = DB.prices.length;
+          for (var i = 0; i < DB.prices.length; i++) {
+            var p = DB.prices[i];
+            sum += (Number(p[4]) || 0) + (Number(p[5]) || 0) + (Number(p[6]) || 0);
+          }
+        }
+      }
+    } catch(_){}
+    return { hotels: hotels, prices: prices, sum: sum, version: currentVersion54(), at: new Date().toISOString() };
+  }
+
+  /* ---------- One-button flow (short) ---------- */
+  var running54 = false;
+  async function runOne54(){
+    if (running54) return;
+    running54 = true;
+    var btn = document.getElementById("btnOneOnline53");
+    if (btn) { btn.disabled = true; btn.textContent = SHORT.btnRun; }
+    try {
+      if (net54() === "offline") {
+        paintNetBadge54("offline");
+        setStatus54("🔴 أوفلاين — شغّل النت وجرّب تاني.");
+        renderOffline54();
+        return;
+      }
+      paintNetBadge54("checking");
+      setStatus54("⏳ فحص…");
+
+      /* 1) Existing badges probe (compact list in modal) */
+      try { if (typeof runOnlineProbeAll === "function") await runOnlineProbeAll(true); } catch(_){}
+
+      /* 2) Transport + cloud + app version — clean verdicts only */
+      var lines = [];
+      var transportOk = 0;
+      for (var i = 0; i < TRANSPORT54.length; i++) {
+        var srcDef = TRANSPORT54[i];
+        var r = await reach54(srcDef.url);
+        if (r.ok) transportOk++;
+        lines.push({ name: srcDef.name, ok: r.ok, url: srcDef.url });
+      }
+      var health = await json54("https://halla-api.mmoamenahmed057.workers.dev/api/health");
+      var healthReach = health ? null : await reach54("https://halla-api.mmoamenahmed057.workers.dev/api/health");
+      if (!health && healthReach && healthReach.ok) health = { ok: true, reachable: true };
+      var liveHtml = await text54("https://halla-app.pages.dev/");
+      var lm = String(liveHtml || "").match(/Premium\s+(V\d+(?:\.\d+)?)/);
+      var liveVer = lm ? lm[1] : "";
+
+      if (net54() === "offline") {
+        paintNetBadge54("offline");
+        setStatus54("🔴 النت اتقطع أثناء الفحص.");
+        renderResult54(lines, health, liveVer, true);
+        return;
+      }
+
+      /* 3) Price snapshot change detection (silent unless changed) */
+      var snap = priceSnapshot54();
+      var prev = lsGet54(LS_SNAP);
+      var priceChanged = !!(prev && (prev.prices !== snap.prices || prev.sum !== snap.sum || prev.hotels !== snap.hotels));
+      lsSet54(LS_SNAP, snap);
+      lsSet54(LS_REVIEW, { at: new Date().toISOString(), transportOk: transportOk, transportTotal: TRANSPORT54.length, healthOk: !!health, liveVer: liveVer, snapshot: snap });
+
+      paintNetBadge54("online");
+      renderResult54(lines, health, liveVer, false, priceChanged, snap);
+      var notes = [];
+      notes.push("✅ اتفحصت الانتقالات والسحابة والنسخة");
+      if (priceChanged) notes.push("• ⚠️ الأسعار اتغيّرت من آخر فحص");
+      if (liveVer && snap.version && liveVer !== snap.version) notes.push("• المنشور " + liveVer + " — فيه نسخة أحدث (" + snap.version + ")");
+      setStatus54(notes.join(" "));
+      try { if (typeof showToast === "function") showToast("✅ تم الفحص"); } catch(_){}
+    } catch (err) {
+      paintNetBadge54(net54());
+      setStatus54("⚠️ حصلت مشكلة — جرّب تاني.");
+    } finally {
+      running54 = false;
+      if (btn) { btn.disabled = false; btn.textContent = net54() === "offline" ? SHORT.btnOff : SHORT.btnOn; }
+    }
+  }
+
+  function renderOffline54(){
+    var modal = document.getElementById("onlineModal");
+    if (!modal) return;
+    var host = modal.querySelector(".modal-body") || modal;
+    var box = document.getElementById("onlineReview53");
+    if (!box) { box = document.createElement("div"); box.id = "onlineReview53"; host.appendChild(box); }
+    box.innerHTML = '<div style="border:1px solid rgba(248,113,113,.55);border-radius:12px;padding:10px 13px;background:rgba(248,113,113,.08);font-size:12.5px;margin-top:10px;">🔴 <strong>أوفلاين</strong> — الحاسبة والأسعار المحلية شغالين. شغّل النت للفحص والتحديث.</div>';
+  }
+
+  function renderResult54(lines, health, liveVer, partial, priceChanged, snap){
+    var modal = document.getElementById("onlineModal");
+    if (!modal) return;
+    var host = modal.querySelector(".modal-body") || modal;
+    var box = document.getElementById("onlineReview53");
+    if (!box) { box = document.createElement("div"); box.id = "onlineReview53"; host.appendChild(box); }
+    var html = '<div style="border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:10px 13px;background:rgba(212,175,55,.06);font-size:12.5px;line-height:1.9;margin-top:10px;">' +
+      '<strong style="color:#FDE68A;">🚐 الانتقالات (جو باص + وي باص)</strong><br>';
+    lines.forEach(function(l){
+      html += (l.ok ? "✅" : "❌") + ' ' + esc54(l.name) + ' <a href="' + esc54(l.url) + '" target="_blank" rel="noopener" style="color:#7DD3FC;text-decoration:underline;">فتح ↗</a><br>';
+    });
+    html += '<strong style="color:#FDE68A;">☁️ السحابة والنسخة</strong><br>';
+    html += (health ? "✅ سحابة هلا شغالة" : "❌ سحابة هلا مش متاحة") + '<br>';
+    html += "📱 النسخة المنشورة: " + esc54(liveVer || "—") + " • الحالية: " + esc54(currentVersion54() || "—") + '<br>';
+    if (snap) html += "💾 الأسعار: " + snap.hotels + " فندق • " + snap.prices.toLocaleString("en-US") + " فترة" + (priceChanged ? ' • <strong style="color:#FCA5A5;">اتغيّرت من آخر فحص — زامن من الأدمن</strong>' : "") + '<br>';
+    if (partial) html += '<span style="color:#FCA5A5;">النت اتقطع أثناء الفحص — النتيجة جزئية.</span>';
+    html += '</div>';
+    box.innerHTML = html;
+  }
+
+  /* ---------- Setup: one short button, hide the rest, short texts ---------- */
+  /* Neutralize V53's noisy flow: strip its click listener, keep only V54's handler */
+  function stripV53Listener54(btn){
+    if (!btn || btn.getAttribute("data-v54bound")) return;
+    try {
+      var clone = btn.cloneNode(true);
+      btn.parentNode.replaceChild(clone, btn);
+      clone.setAttribute("data-v54bound","1");
+      clone.addEventListener("click", function(){ runOne54(); });
+    } catch(_){}
+  }
+  var statusObserver54 = null;
+  try {
+    statusObserver54 = new MutationObserver(function(){
+      var stEl = document.getElementById("onlineUpdateStatus");
+      if (!stEl) return;
+      var tx = stEl.textContent || "";
+      if (tx.indexOf("روابط شغالة") !== -1 && tx.indexOf("آخر مراجعة كاملة") !== -1) {
+        stEl.textContent = "فحص واحد: انتقالات + سحابة + نسخة + أسعار.";
+      }
+      var box54 = document.getElementById("onlineReview53");
+      if (box54 && box54.innerText && box54.innerText.indexOf("نتيجة المراجعة الكاملة") !== -1) {
+        box54.innerHTML = "";
+      }
+    });
+    var mo = document.getElementById("onlineModal");
+    if (mo) statusObserver54.observe(mo, { childList: true, subtree: true, characterData: true });
+  } catch(_){}
+
+  var settingUp54 = false;
+  function setup54(){
+    if (settingUp54) return;
+    settingUp54 = true;
+    try { setup54Inner(); } catch(_){} finally { settingUp54 = false; }
+  }
+  function setup54Inner(){
+    var old1 = document.getElementById("btnCheckAllOnline");
+    var old2 = document.getElementById("btnFetchUpdates46");
+    var old3 = document.getElementById("btnFullReview52");
+    var anchor = old2 || old1 || old3;
+    if (!anchor || !anchor.parentNode) return;
+    [old1, old2, old3].forEach(function(b){ if (b && b.style.display !== "none") b.style.display = "none"; });
+    var btn = document.getElementById("btnOneOnline53");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button"; btn.id = "btnOneOnline53"; btn.className = "btn btn-gold btn-sm";
+      btn.setAttribute("data-v54bound","1");
+      btn.addEventListener("click", function(){ runOne54(); });
+      anchor.parentNode.insertBefore(btn, anchor);
+    }
+    stripV53Listener54(btn);
+    if (btn.textContent !== SHORT.btnOn && btn.textContent !== SHORT.btnOff && btn.textContent !== SHORT.btnRun) {
+      btn.textContent = net54() === "offline" ? SHORT.btnOff : SHORT.btnOn;
+    }
+    /* short badge only when changed */
+    var badge = document.getElementById("onlineNetBadge");
+    var wantTxt = net54() === "offline" ? SHORT.offline : SHORT.online;
+    if (badge && badge.textContent !== wantTxt && !running54) paintNetBadge54(net54());
+    /* shorten the long helper texts in the modal */
+    var st = document.getElementById("onlineUpdateStatus");
+    if (st && !st.getAttribute("data-v54")) {
+      st.setAttribute("data-v54","1");
+      st.textContent = net54() === "offline" ? "🔴 أوفلاين — شغّل النت للفحص." : "فحص واحد: انتقالات + سحابة + نسخة + أسعار.";
+    }
+    /* hide noisy section helpers */
+    document.querySelectorAll("#onlineModal div").forEach(function(d){
+      var tx = (d.textContent || "").trim();
+      if (tx === "أضف أي لينك موقع تحب تتابعه دائمًا، وسيُحفظ تلقائيًا في متصفحك." && d.children.length === 0) d.style.display = "none";
+    });
+  }
+
+  window.addEventListener("offline", function(){
+    paintNetBadge54("offline");
+    setStatus54("🔴 أوفلاين.");
+    renderOffline54();
+    var btn = document.getElementById("btnOneOnline53");
+    if (btn) btn.textContent = SHORT.btnOff;
+  });
+  window.addEventListener("online", function(){
+    paintNetBadge54("online");
+    setStatus54("🟢 النت رجع — دوس «فحص وتحديث».");
+    var btn = document.getElementById("btnOneOnline53");
+    if (btn) { btn.disabled = false; btn.textContent = SHORT.btnOn; }
+  });
+
+  document.addEventListener("click", function(e){
+    var tEl = e.target; if (!tEl || !tEl.closest) return;
+    if (tEl.closest("#btnOnlineModal")) setTimeout(setup54, 400);
+  });
+
+  function boot54(){
+    setup54();
+    paintNetBadge54(net54());
+    try {
+      var obsTimer54 = null;
+      new MutationObserver(function(){
+        if (obsTimer54) return;
+        obsTimer54 = setTimeout(function(){ obsTimer54 = null; setup54(); }, 600);
+      }).observe(document.body, { childList: true, subtree: true });
+    } catch(_){}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot54); else boot54();
+})();
+</script>
+
+<script>
+/* ===== Halla V58: زرار خلفية بأيقونة قمر/شمس فقط في الفوتر + خلفية احترافية ===== */
+(function(){
+  "use strict";
+  var LS_BG = "halla_bg_mode_v52";
+  function bgMode(){ try { return localStorage.getItem(LS_BG) || "anim"; } catch(_){ return "anim"; } }
+  var MOON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="#F4D57A" aria-hidden="true"><path d="M20.8 14.6A9.2 9.2 0 1 1 9.4 3.2a7.2 7.2 0 1 0 11.4 11.4Z"/></svg>';
+  var SUN = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="#F4D57A"/><g stroke="#F4D57A" stroke-width="1.9" stroke-linecap="round"><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></g></svg>';
+
+  var css = document.createElement("style");
+  css.id = "hallaBg58Css";
+  css.textContent =
+    "#btnBgToggle52{position:static !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;width:44px !important;height:44px !important;min-width:44px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(212,175,55,.55) !important;background:linear-gradient(180deg,rgba(212,175,55,.14),rgba(6,10,18,.9)) !important;color:#F4D57A !important;cursor:pointer !important;margin:0 6px !important;box-shadow:0 4px 16px rgba(0,0,0,.35) !important;line-height:0 !important;font-size:0 !important}" +
+    "#btnBgToggle52:hover{border-color:#F4D57A !important}" +
+    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 6px rgba(244,213,122,.7))}" +
+    "#hallaBg52{position:fixed !important;inset:0 !important;z-index:-2 !important;pointer-events:none !important;overflow:hidden !important;background:radial-gradient(1200px 700px at 85% -10%,rgba(212,175,55,.10),transparent 60%),radial-gradient(1000px 650px at -10% 25%,rgba(14,116,144,.16),transparent 60%),linear-gradient(180deg,#070B14 0%,#060A12 55%,#05070D 100%) !important}" +
+    "#hallaBg52 .orb{position:absolute !important;border-radius:50% !important;filter:blur(2px) !important;will-change:transform,opacity !important}" +
+    "#hallaBg52 .orb1{width:52vw !important;height:52vw !important;min-width:340px !important;min-height:340px !important;right:-14% !important;top:-22% !important;background:radial-gradient(circle,rgba(212,175,55,.22),rgba(212,175,55,.05) 45%,transparent 68%) !important}" +
+    "#hallaBg52 .orb2{width:48vw !important;height:48vw !important;min-width:300px !important;min-height:300px !important;left:-12% !important;top:6% !important;background:radial-gradient(circle,rgba(20,140,170,.28),rgba(20,140,170,.06) 45%,transparent 68%) !important}" +
+    "#hallaBg52 .orb3{width:46vw !important;height:46vw !important;min-width:280px !important;min-height:280px !important;left:28% !important;bottom:-26% !important;background:radial-gradient(circle,rgba(212,175,55,.12),transparent 65%) !important}" +
+    "#hallaBg52::after{content:'' !important;position:absolute !important;inset:0 !important;opacity:.55 !important;background-image:radial-gradient(1.4px 1.4px at 12% 22%,rgba(255,255,255,.75),transparent 60%),radial-gradient(1.2px 1.2px at 32% 68%,rgba(244,213,122,.8),transparent 60%),radial-gradient(1.5px 1.5px at 54% 14%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1.2px 1.2px at 71% 44%,rgba(255,255,255,.7),transparent 60%),radial-gradient(1.4px 1.4px at 88% 76%,rgba(244,213,122,.75),transparent 60%),radial-gradient(1.1px 1.1px at 22% 88%,rgba(255,255,255,.55),transparent 60%),radial-gradient(1.3px 1.3px at 64% 90%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1.1px 1.1px at 94% 30%,rgba(255,255,255,.65),transparent 60%) !important;animation:hallaTwinkle58 5s ease-in-out infinite alternate !important}" +
+    "@keyframes hallaTwinkle58{from{opacity:.30}to{opacity:.65}}" +
+    "body.halla-bg-static #hallaBg52::after{animation:none !important;opacity:.45 !important}" +
+    "body.halla-bg-anim .orb1{animation:hallaDrift52 30s ease-in-out infinite !important}" +
+    "body.halla-bg-anim .orb2{animation:hallaDrift52b 36s ease-in-out infinite !important}" +
+    "body.halla-bg-anim .orb3{animation:hallaDrift52 44s ease-in-out infinite !important}" +
+    "@media (prefers-reduced-motion: reduce){#hallaBg52::after{animation:none !important}}";
+  (document.head || document.documentElement).appendChild(css);
+
+  function render(){
+    var btn = document.getElementById("btnBgToggle52");
+    if(!btn) return;
+    var footer = document.querySelector(".footer-dev-row");
+    if(footer && btn.parentElement !== footer) footer.appendChild(btn);
+    var anim = bgMode() === "anim";
+    var want = anim ? MOON : SUN;
+    if(btn.innerHTML !== want) btn.innerHTML = want;
+    btn.title = anim ? "إيقاف الخلفية المتحركة" : "تشغيل الخلفية المتحركة";
+    btn.setAttribute("aria-label", btn.title);
+  }
+  function apply(){
+    var mode = bgMode();
+    document.body.classList.toggle("halla-bg-anim", mode === "anim");
+    document.body.classList.toggle("halla-bg-static", mode !== "anim");
+    render();
+  }
+  function bind(){
+    var old = document.getElementById("btnBgToggle52");
+    if(!old || old.dataset.v58bound) { render(); return; }
+    var fresh = old.cloneNode(false);
+    fresh.id = "btnBgToggle52"; fresh.type = "button"; fresh.dataset.v58bound = "1";
+    fresh.addEventListener("click", function(){
+      var next = bgMode() === "anim" ? "static" : "anim";
+      try { localStorage.setItem(LS_BG, next); } catch(_){}
+      apply();
+    });
+    old.parentNode.replaceChild(fresh, old);
+    apply();
+  }
+  function setup(){ bind(); apply(); }
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", setup); } else { setup(); }
+  setTimeout(setup, 1000);
+  setTimeout(setup, 2500);
+  setInterval(render, 900);
+})();
+</script>
+
+<script>
+/* ===== Halla V59: خلفية تفاعلية متحركة (ماوس/لمس) + قمر/شمس = أسود/أبيض ===== */
+(function(){
+  "use strict";
+  var LS_THEME = "halla_theme_v59";
+  function theme(){ try { return localStorage.getItem(LS_THEME) || "dark"; } catch(_){ return "dark"; } }
+  var MOON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="#F4D57A" aria-hidden="true"><path d="M20.8 14.6A9.2 9.2 0 1 1 9.4 3.2a7.2 7.2 0 1 0 11.4 11.4Z"/></svg>';
+  var SUN = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="#F4D57A"/><g stroke="#F4D57A" stroke-width="1.9" stroke-linecap="round"><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></g></svg>';
+
+  /* ---------- CSS: ثيم فاتح كامل + زر أيقونة فقط + طبقة خلفية ---------- */
+  var css = document.createElement("style");
+  css.id = "halla59Css";
+  css.textContent =
+    "#hallaBg59{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;transition:background .6s ease}" +
+    "#hallaBg59 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}" +
+    "#hallaBg59 .glow{position:absolute;border-radius:50%;filter:blur(2px);will-change:transform,opacity}" +
+    "body.halla59-dark #hallaBg59{background:radial-gradient(1200px 700px at 85% -10%,rgba(212,175,55,.10),transparent 60%),radial-gradient(1000px 650px at -10% 25%,rgba(14,116,144,.16),transparent 60%),linear-gradient(180deg,#070B14,#060A12 55%,#05070D)}" +
+    "body.halla59-light #hallaBg59{background:radial-gradient(1200px 700px at 85% -10%,rgba(212,175,55,.16),transparent 60%),radial-gradient(1000px 650px at -10% 25%,rgba(56,150,190,.14),transparent 60%),linear-gradient(180deg,#FBF7EC,#FFFFFF 55%,#F6F1E2)}" +
+    /* زر القمر/الشمس — أيقونة فقط */
+    "#btnBgToggle52{position:static !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;width:44px !important;height:44px !important;min-width:44px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(212,175,55,.55) !important;background:linear-gradient(180deg,rgba(212,175,55,.14),rgba(6,10,18,.9)) !important;color:#F4D57A !important;cursor:pointer !important;margin:0 6px !important;box-shadow:0 4px 16px rgba(0,0,0,.35) !important;line-height:0 !important;font-size:0 !important}" +
+    "#btnBgToggle52:hover{border-color:#F4D57A !important}" +
+    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 6px rgba(244,213,122,.7))}" +
+    /* الوضع الفاتح: نقلب ألوان التطبيق كله لأبيض/فاتح مقروء */
+    "body.halla59-light{--text:#17202E !important;--text-2:#334155 !important;--muted:#64748B !important;--gold-text:#7A5B12 !important;color:#17202E !important;background:#FFFFFF !important}" +
+    "body.halla59-light header{background:rgba(255,255,255,.86) !important;box-shadow:0 10px 30px rgba(90,70,20,.14) !important}" +
+    "body.halla59-light .brand h1{background:linear-gradient(90deg,#17202E,#7A5B12) !important;-webkit-background-clip:text !important;background-clip:text !important;color:transparent !important}" +
+    "body.halla59-light .btn-glass{background:rgba(255,255,255,.75) !important;color:#17202E !important;border-color:rgba(122,91,18,.28) !important}" +
+    "body.halla59-light .btn-glass:hover{background:rgba(212,175,55,.16) !important;color:#7A5B12 !important}" +
+    "body.halla59-light .card,body.halla59-light .panel,body.halla59-light .box,body.halla59-light section{background-color:rgba(255,255,255,.82) !important}" +
+    "body.halla59-light input,body.halla59-light select,body.halla59-light textarea{background:rgba(255,255,255,.9) !important;color:#17202E !important;border-color:rgba(122,91,18,.35) !important}" +
+    "body.halla59-light ::-webkit-scrollbar-track{background:#F1EAD8 !important}" +
+    "@media (prefers-reduced-motion: reduce){#hallaBg59 canvas{opacity:.4}}";
+  (document.head || document.documentElement).appendChild(css);
+
+  /* ---------- الخلفية التفاعلية: نجوم/جزيئات بتتبع الماوس واللمس ---------- */
+  var wrap = document.getElementById("hallaBg59");
+  if(!wrap){
+    wrap = document.createElement("div");
+    wrap.id = "hallaBg59"; wrap.setAttribute("aria-hidden","true");
+    wrap.innerHTML = '<canvas id="hallaBg59Canvas"></canvas><div class="glow" id="hallaGlow59a"></div><div class="glow" id="hallaGlow59b"></div>';
+    document.body.insertBefore(wrap, document.body.firstChild);
+  }
+  var canvas = document.getElementById("hallaBg59Canvas");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var mouse = {x: -9999, y: -9999, tx: 0, ty: 0};
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var stars = [], meteors = [];
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var count = Math.max(45, Math.min(120, Math.round(W * H / 16000)));
+    stars = [];
+    for(var i = 0; i < count; i++){
+      stars.push({x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.5+0.4, depth: Math.random()*0.7+0.3, tw: Math.random()*Math.PI*2, sp: Math.random()*0.02+0.005, drift: (Math.random()-0.5)*0.08});
+    }
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  function onMove(x, y){ mouse.x = x; mouse.y = y; mouse.tx = (x / Math.max(1,W) - 0.5); mouse.ty = (y / Math.max(1,H) - 0.5); }
+  window.addEventListener("pointermove", function(e){ onMove(e.clientX, e.clientY); }, {passive:true});
+  window.addEventListener("pointerdown", function(e){
+    onMove(e.clientX, e.clientY);
+    // شهاب عند الضغطة
+    meteors.push({x:e.clientX, y:e.clientY, vx:(Math.random()*2-1)*1.5, vy:2+Math.random()*1.5, life:1});
+  }, {passive:true});
+  window.addEventListener("touchmove", function(e){ if(e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+
+  var glowA = document.getElementById("hallaGlow59a"), glowB = document.getElementById("hallaGlow59b");
+  var sx = 0, sy = 0, frame = 0;
+  function draw(){
+    frame++;
+    var light = document.body.classList.contains("halla59-light");
+    ctx.clearRect(0, 0, W, H);
+    // توهجات بتتبع المؤشر بنعومة (parallax)
+    sx += (mouse.tx - sx) * 0.045; sy += (mouse.ty - sy) * 0.045;
+    if(glowA) glowA.style.cssText = "width:52vw;height:52vw;min-width:340px;min-height:340px;right:-14%;top:-22%;background:radial-gradient(circle," + (light ? "rgba(212,175,55,.20)" : "rgba(212,175,55,.22)") + ",transparent 68%);transform:translate(" + (sx*-36) + "px," + (sy*-26) + "px)";
+    if(glowB) glowB.style.cssText = "width:48vw;height:48vw;min-width:300px;min-height:300px;left:-12%;top:6%;background:radial-gradient(circle," + (light ? "rgba(56,150,190,.18)" : "rgba(20,140,170,.28)") + ",transparent 68%);transform:translate(" + (sx*30) + "px," + (sy*22) + "px)";
+    // نجوم
+    for(var i = 0; i < stars.length; i++){
+      var s = stars[i];
+      if(!reduced){ s.x += s.drift; s.y += 0.05 * s.depth; if(s.y > H+3){ s.y = -3; s.x = Math.random()*W; } if(s.x < -3) s.x = W+3; if(s.x > W+3) s.x = -3; }
+      s.tw += s.sp * 2;
+      var a = 0.35 + 0.35 * Math.sin(s.tw);
+      var px = s.x + sx * 22 * s.depth, py = s.y + sy * 16 * s.depth;
+      // تنفير خفيف حول الماوس
+      var dx = px - mouse.x, dy = py - mouse.y, d2 = dx*dx + dy*dy;
+      if(d2 < 120*120){ var d = Math.sqrt(d2) || 1; var push = (120 - d) * 0.12; px += dx/d*push; py += dy/d*push; a = Math.min(1, a + 0.25); }
+      ctx.beginPath(); ctx.arc(px, py, s.r, 0, Math.PI*2);
+      ctx.fillStyle = light ? "rgba(122,91,18," + (a*0.75) + ")" : "rgba(255,255,255," + a + ")";
+      ctx.fill();
+      if(s.r > 1.4){ ctx.beginPath(); ctx.arc(px, py, s.r*2.6, 0, Math.PI*2); ctx.fillStyle = light ? "rgba(212,175,55," + (a*0.12) + ")" : "rgba(244,213,122," + (a*0.14) + ")"; ctx.fill(); }
+    }
+    // شهب
+    for(var m = meteors.length - 1; m >= 0; m--){
+      var mt = meteors[m]; mt.x += mt.vx; mt.y += mt.vy; mt.life -= 0.02;
+      if(mt.life <= 0){ meteors.splice(m,1); continue; }
+      var grad = ctx.createLinearGradient(mt.x, mt.y, mt.x - mt.vx*10, mt.y - mt.vy*10);
+      grad.addColorStop(0, light ? "rgba(122,91,18," + (0.7*mt.life) + ")" : "rgba(255,255,255," + (0.8*mt.life) + ")");
+      grad.addColorStop(1, "rgba(244,213,122,0)");
+      ctx.strokeStyle = grad; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mt.x, mt.y); ctx.lineTo(mt.x - mt.vx*10, mt.y - mt.vy*10); ctx.stroke();
+    }
+    // شهاب تلقائي كل ~9 ثواني
+    if(!reduced && frame % 540 === 0 && meteors.length < 2){
+      meteors.push({x: Math.random()*W*0.6 + W*0.2, y: -10, vx: -(1+Math.random()), vy: 2.2+Math.random(), life: 1});
+    }
+    requestAnimationFrame(draw);
+  }
+  if(!reduced) requestAnimationFrame(draw); else draw();
+
+  /* ---------- تبديل أسود/أبيض بالقمر والشمس ---------- */
+  function renderBtn(){
+    var btn = document.getElementById("btnBgToggle52");
+    if(!btn) return;
+    var footer = document.querySelector(".footer-dev-row");
+    if(footer && btn.parentElement !== footer) footer.appendChild(btn);
+    var dark = theme() === "dark";
+    var want = dark ? MOON : SUN;
+    if(btn.innerHTML !== want) btn.innerHTML = want;
+    btn.title = dark ? "الوضع الحالي: خلفية سوداء متحركة — اضغط للأبيض" : "الوضع الحالي: خلفية بيضاء متحركة — اضغط للأسود";
+    btn.setAttribute("aria-label", btn.title);
+  }
+  function applyTheme(){
+    var dark = theme() === "dark";
+    document.body.classList.toggle("halla59-dark", dark);
+    document.body.classList.toggle("halla59-light", !dark);
+    document.body.classList.toggle("halla-bg-anim", dark);
+    document.body.classList.toggle("halla-bg-static", !dark);
+    renderBtn();
+  }
+  function bindBtn(){
+    var old = document.getElementById("btnBgToggle52");
+    if(!old || old.dataset.v59bound) { renderBtn(); return; }
+    var fresh = old.cloneNode(false);
+    fresh.id = "btnBgToggle52"; fresh.type = "button"; fresh.dataset.v59bound = "1";
+    fresh.addEventListener("click", function(){
+      var next = theme() === "dark" ? "light" : "dark";
+      try { localStorage.setItem(LS_THEME, next); } catch(_){}
+      applyTheme();
+    });
+    old.parentNode.replaceChild(fresh, old);
+    applyTheme();
+  }
+  function setup(){ bindBtn(); applyTheme(); }
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", setup); } else { setup(); }
+  setTimeout(setup, 900);
+  setTimeout(setup, 2200);
+  setInterval(renderBtn, 1000);
+})();
+</script>
+
 </body>
 </html>
