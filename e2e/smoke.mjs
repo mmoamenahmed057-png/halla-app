@@ -259,7 +259,7 @@ try {
         !sun.filter.includes("20px") || sun.width < 30 || sun.height < 30) {
       throw new Error("Sun icon brightness/size styles are not applied: " + JSON.stringify(sun));
     }
-    await page.screenshot({ path: "e2e/halla-sun-theme.png", fullPage: false });
+    await page.screenshot({ path: "halla-sun-theme.png", fullPage: false });
     await button.click();
     await page.waitForFunction(expectedLight => document.body.classList.contains("halla59-light") === expectedLight, initial);
   });
