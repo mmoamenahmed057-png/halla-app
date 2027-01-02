@@ -246,3 +246,14 @@ test("hotel cheapest-date suggestions reject incomplete and overlapping price co
   assert.match(cheapest[0], /coverage\.covered\.length !== pricedNights/);
   assert.match(cheapest[0], /Number\(row\.rIdx\) === roomIndex/);
 });
+
+test("health dashboard avoids anon-role requests and parallelizes cloud counts", () => {
+  const start = html.indexOf("async function openHealth47()");
+  const end = html.indexOf("/* ----------", start + 1);
+  assert.ok(start >= 0 && end > start, "health dashboard function should exist");
+  const health = html.slice(start, end);
+  assert.doesNotMatch(health, /supaGet\("hotels\?select=id&limit=1"\)/);
+  assert.match(health, /if \(!token\)/);
+  assert.match(health, /"Authorization": "Bearer " \+ token/);
+  assert.match(health, /Promise\.all\(\["hotels","prices","staff","staff_invites","activity_log"\]\.map\(count47\)\)/);
+});
