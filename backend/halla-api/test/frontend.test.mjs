@@ -54,10 +54,12 @@ test("AI requests reject concurrent submissions and always release the lock", ()
   assert.match(html, /let result;[\s\S]{0,500}catch \(error\)[\s\S]{0,180}result = \{ ok: false/);
 });
 
-test("background animation pauses while hidden and resumes when visible", () => {
+test("background animation pauses while hidden and resumes without polling the theme icon", () => {
   assert.match(html, /function draw\(\)\s*\{[\s\S]{0,500}if \(document\.hidden\) return;/);
   assert.match(html, /addEventListener\("visibilitychange", function\(\)\{[\s\S]{0,120}requestAnimationFrame\(draw\)/);
-  assert.match(html, /setInterval\(function\(\)\{ if \(!document\.hidden\) renderBtn\(\); \}, 1000\)/);
+  assert.doesNotMatch(html, /setInterval\(function\(\)\{ if \(!document\.hidden\) renderBtn\(\); \}, 1000\)/);
+  assert.match(html, /if\(!btn \|\| btn\.dataset\.v59bound\) return;/);
+  assert.match(html, /function applyTheme\(\)[\s\S]{0,500}renderBtn\(\);/);
 });
 
 test("existing authentication and cloud sync guards remain present", () => {
@@ -184,4 +186,63 @@ test("V58 no longer overwrites the V59 theme toggle icon on an interval", () => 
   assert.ok(v58Start >= 0 && v59Start > v58Start);
   const v58 = html.slice(v58Start, v59Start);
   assert.doesNotMatch(v58, /setInterval\(render,\s*900\)/);
+});
+
+test("hotel cheapest-date suggestions use the selected room and full night-by-night total", () => {
+  const calc = html.match(/function calcRoomMix\(priceRow, basis, adults, mode\) \{[\\s\\S]*?\n\}/);
+  const validDate = html.match(/function hallaIsValidIsoDate\(s\) \{[\\s\\S]*?\n\}/);
+  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\) \{[\\s\\S]*?\n  \}/);
+  assert.ok(calc && validDate && cheapest, "pricing helpers should exist");
+  const addDays = (iso, days) => {
+    const date = new Date(iso + "T12:00:00Z");
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  const prices = [
+    { rIdx: 0, from: "2027-01-05", to: "2027-01-05", sgl: 100, dbl: 100, tpl: 150 },
+    { rIdx: 0, from: "2027-01-06", to: "2027-01-06", sgl: 200, dbl: 200, tpl: 250 },
+    { rIdx: 0, from: "2027-01-07", to: "2027-01-08", sgl: 150, dbl: 150, tpl: 200 }
+  ];
+  const sandbox = {
+    DB: { prices: [] },
+    PRICES_BY_HOTEL: { 1: prices },
+    state: { mode: "single", singleNights: 2, adults: 2, roomMix: "auto", startDate: "2027-01-05",
+      stops: [{ hId: 1, rIdx: 0, nights: 2 }] },
+    HOTEL_MAP: { 1: { basis: "للغرفة في الليلة", rooms: ["Standard"] } },
+    calcRoomMix: null,
+    hallaIsValidIsoDate: null,
+    addDays,
+    window: {},
+    console: { error() {} },
+    Set, Date, Number, Math, Array
+  };
+  vm.runInNewContext(calc[0] + "\n" + validDate[0] +
+    "\nthis.calcRoomMix = calcRoomMix; this.hallaIsValidIsoDate = hallaIsValidIsoDate;", sandbox);
+  sandbox.calcRoomMix = sandbox.calcRoomMix;
+  sandbox.window.checkStayNightCoverage = (id, roomIndex, start, nights) => {
+    const covered = [], missing = [], ambiguousDates = [];
+    for (let i = 0; i < nights; i++) {
+      const day = addDays(start, i);
+      const matches = sandbox.PRICES_BY_HOTEL[id].filter(p => p.rIdx === roomIndex && p.from <= day && p.to >= day);
+      if (!matches.length) missing.push(day);
+      else if (matches.length > 1) ambiguousDates.push(day);
+      else covered.push({ date: day, row: matches[0] });
+    }
+    return { allCovered: !missing.length && !ambiguousDates.length, ambiguousRates: !!ambiguousDates.length,
+      covered, missingDates: missing, ambiguousDates };
+  };
+  vm.runInNewContext(cheapest[0] + "\nthis.result = cheapestDates47(1, 8, 0);", sandbox);
+  assert.equal(sandbox.result.length, 2);
+  assert.equal(sandbox.result[0].from, "2027-01-05");
+  assert.equal(sandbox.result[0].price, 300);
+  assert.equal(sandbox.result[0].to, "2027-01-07");
+  assert.equal(sandbox.result[1].price, 300);
+});
+
+test("hotel cheapest-date suggestions reject incomplete and overlapping price coverage", () => {
+  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\) \{[\\s\\S]*?\n  \}/);
+  assert.ok(cheapest, "cheapest-date engine should exist");
+  assert.match(cheapest[0], /coverage\.ambiguousRates/);
+  assert.match(cheapest[0], /coverage\.covered\.length !== pricedNights/);
+  assert.match(cheapest[0], /Number\(row\.rIdx\) === roomIndex/);
 });
