@@ -10645,8 +10645,8 @@ renderLiveTransportStrip();
     if(log && log.parentNode){ log.parentNode.insertBefore(note, log); }
     else { modal.appendChild(note); }
     var h=await getAiHealth();
-    if(h && h.ok && h.aiEnabled){ note.textContent="🤖 المساعد الذكي مفعّل: بيرد من بيانات هلا المحلية + نموذج AI خارجي عبر الـ Worker الآمن."; }
-    else { note.textContent="🤖 المساعد الذكي المحلي شغال ببيانات هلا الرسمية (فنادق وأسعار وحسابات) — بدون انتظار أي نموذج خارجي."; }
+    if(h && h.ok && h.aiEnabled){ var providers=[]; if(h.geminiConfigured) providers.push("Gemini"); if(h.openaiConfigured) providers.push("OpenAI"); note.textContent="🤖 محادثة AI متصلة عبر "+(providers.join(" + ")||"النموذج المتاح")+"؛ بتحتفظ بسياق الحوار، وترشيحات الفنادق قابلة للإضافة للباكيدج. سجّل الدخول بحساب Halla لاستخدام المحادثة."+(h.geminiConfigured&&!h.openaiConfigured?" OpenAI غير مهيأ حاليًا؛ الردود عبر Gemini.":""); }
+    else { note.textContent="🤖 المساعد المحلي شغال ببيانات Halla، لكن المحادثة الخارجية غير متاحة حاليًا."; }
   }
   if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ paintAiModeNote(); }); }
   else { paintAiModeNote(); }
