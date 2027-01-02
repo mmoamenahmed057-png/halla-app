@@ -9889,16 +9889,24 @@ renderLiveTransportStrip();
   async function syncAdditions() {
     if (window.hallaCloudRole !== "admin") throw new Error("المزامنة متاحة للأدمن فقط.");
     if (syncBusy) return;
-    if (!window.hallaCloudSnapshot) await fetchSnapshot(true);
-    const plan = buildSyncPlan(window.hallaCloudSnapshot);
-    window.hallaCloudSyncPlan = plan;
-    renderCloudPlan(plan);
-    if (!plan.canSync) throw new Error("توجد سجلات أو معرفات متعارضة؛ لم يتم رفع أي سجل.");
-    if (!plan.newHotels.length && !plan.newPrices.length) { safeToast("✓ قاعدة البيانات تحتوي بالفعل على كل إضافات هذه النسخة."); return; }
+
+    // Lock immediately, before any network wait, to prevent double-click races.
     syncBusy = true;
     const button = el("btnHallaSyncAdditions");
-    if (button) { button.disabled = true; button.textContent = "جاري المزامنة..."; }
+    if (button) { button.disabled = true; button.textContent = "جاري تجهيز المزامنة..."; }
+
     try {
+      if (!window.hallaCloudSnapshot) await fetchSnapshot(true);
+      const plan = buildSyncPlan(window.hallaCloudSnapshot);
+      window.hallaCloudSyncPlan = plan;
+      renderCloudPlan(plan);
+      if (!plan.canSync) throw new Error("توجد سجلات أو معرفات متعارضة؛ لم يتم رفع أي سجل.");
+      if (!plan.newHotels.length && !plan.newPrices.length) {
+        safeToast("✓ قاعدة البيانات تحتوي بالفعل على كل إضافات هذه النسخة.");
+        return;
+      }
+
+      if (button) button.textContent = "جاري المزامنة...";
       for (let i = 0; i < plan.newHotels.length; i++) {
         setText("hallaCloudStatus", "جاري إضافة الفندق " + (i + 1) + " من " + plan.newHotels.length + " إلى Supabase...");
         await apiRequest("/api/data/hotels", { method: "POST", body: plan.newHotels[i] });
