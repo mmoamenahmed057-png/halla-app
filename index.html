@@ -3181,8 +3181,9 @@ const MAX_STOPS = 12;
 function resolveHallaHotelCity(name, region) {
   const n = String(name || "").toLowerCase();
   if (region === "الغردقة") {
+    if (/jaz elite asteria/i.test(n)) return "سهل حشيش";
     if (/makadi|stella gardens|stella beach|jaz aquaviva/i.test(n)) return "مكادي باي";
-    if (/jaz elite asteria|ras soma/i.test(n)) return "سوما باي";
+    if (/ras soma/i.test(n)) return "سوما باي";
     return "الغردقة";
   }
   if (region === "مكادي وسوما باي") return /soma|ras soma|palm royale/i.test(n) ? "سوما باي" : "مكادي باي";
