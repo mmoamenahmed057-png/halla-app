@@ -243,12 +243,7 @@ try {
     await button.waitFor({ state: "visible" });
     const initial = await page.locator("body").evaluate(el => el.classList.contains("halla59-light"));
     await button.click();
-    await page.waitForFunction(() => {
-      const b = document.querySelector("#btnBgToggle52");
-      return b && b.querySelector("svg circle") && document.body.classList.contains("halla59-light");
-    }).catch(async () => {
-      await page.waitForFunction(() => document.body.classList.contains("halla59-light"));
-    });
+    await page.waitForFunction(expectedLight => document.body.classList.contains("halla59-light") === expectedLight, !initial);
     const sun = await button.evaluate(el => {
       const svg = el.querySelector("svg");
       const circle = svg?.querySelector("circle");
@@ -266,8 +261,7 @@ try {
     }
     await page.screenshot({ path: "e2e/halla-sun-theme.png", fullPage: false });
     await button.click();
-    await page.waitForFunction(() => document.body.classList.contains("halla59-dark"));
-    if (initial) await button.click();
+    await page.waitForFunction(expectedLight => document.body.classList.contains("halla59-light") === expectedLight, initial);
   });
 
   await check("hotel-card cheapest-dates action opens promptly and renders date rows", async () => {
