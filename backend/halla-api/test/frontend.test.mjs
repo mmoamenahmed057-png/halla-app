@@ -81,6 +81,44 @@ test("admin panel requires sign-in and reveals management tools only to admins",
   assert.match(html, /if \(staff\) staff\.style\.display = role === "staff" \? "block" : "none";/);
 });
 
+test("light theme uses a warm, non-glare palette instead of a white canvas", () => {
+  assert.match(html, /--surface:rgba\(248,244,234,\.97\)/);
+  assert.match(html, /background:#EEE9DE !important/);
+  assert.match(html, /linear-gradient\(180deg,#F0EBDD,#E7E0D1 55%,#F3EFE5\)/);
+  assert.doesNotMatch(html, /body\.halla59-light\{[^}]*background:#FFFFFF/);
+});
+
+test("corridor city selector drives the hotel results and AI search", () => {
+  assert.equal((html.match(/id="selFilterCity"/g) || []).length, 1);
+  assert.match(html, /function getDestinationCitiesForCorridor\(line\)/);
+  assert.match(html, /const cities = getDestinationCitiesForCorridor\(state\.corridor\)/);
+  assert.match(html, /if \(requestedCity && requestedCity !== "ALL" && h\.city !== requestedCity\) continue;/);
+  assert.match(html, /"مدن الخط المتاحة: " \+ JSON\.stringify\(getDestinationCitiesForCorridor\(state\.corridor\)\)/);
+  assert.match(html, /if \(state\.filterCity && state\.filterCity !== "ALL" && resolveHallaHotelCity\(hObj\[0\], hObj\[2\]\) !== state\.filterCity\) continue;/);
+});
+
+test("hotel city mapping separates the combined destination regions", () => {
+  const resolver = html.match(/function resolveHallaHotelCity\(name, region\) \{[\s\S]*?\n\}/);
+  assert.ok(resolver, "city resolver should exist");
+  const sandbox = {};
+  vm.runInNewContext(resolver[0] + "\nthis.resolve = resolveHallaHotelCity;", sandbox);
+  assert.equal(sandbox.resolve("Tropitel Dahab Oasis", "دهب ونويبع وطابا"), "دهب");
+  assert.equal(sandbox.resolve("Steigenberger Taba & Nelson Village", "دهب ونويبع وطابا"), "طابا");
+  assert.equal(sandbox.resolve("Retac Qunay", "دهب ونويبع وطابا"), "نويبع");
+  assert.equal(sandbox.resolve("Pickalbatros Sands Port Ghalib", "مرسى علم والقصير"), "بورت غالب");
+  assert.equal(sandbox.resolve("Creek El Gouna", "سهل حشيش والجونة"), "الجونة");
+});
+
+test("AI copilot sends conversation history and renders selectable package recommendations", () => {
+  assert.match(html, /window\.hallaSendChatMessage = async function\(question, context\)/);
+  assert.match(html, /hallaAiChatHistory\.slice\(-10\)/);
+  assert.match(html, /body:JSON\.stringify\(\{provider:selectedProvider,messages:messages\}\)/);
+  assert.match(html, /data-ai-pick=\\"\s*\+ h\.id \+\s*\\" data-ai-append=\\"1\\"/);
+  assert.match(html, /appendToPackage: true/);
+  assert.match(html, /state\.stops\.push\(\{ region: hRegion, hId: id, rIdx: 0/);
+  assert.doesNotMatch(html, /tryExternalAi\(inp \? String\(inp\.value\|\|""\)\.trim\(\) : ""\)/);
+});
+
 test("frontend source stays within the 1.15 MB maintenance budget", () => {
   assert.ok(Buffer.byteLength(html, "utf8") < 1_150_000, "unexpected frontend bundle growth");
 });
