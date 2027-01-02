@@ -8690,7 +8690,7 @@ document.addEventListener("change", function(e) {
     const nightsQ = detectNights(q);
     const nights = nightsQ || ctx.nights;
     const targetBudget = budgetQ || ctx.budget;
-    const reg = regQ || (state.filterCity !== "ALL" ? (HOTEL_MAP.find(h => h.city === state.filterCity)?.region || "") : (ctx.curHotel && !q.includes("كل") && !q.includes("مصر") ? String(ctx.curHotel[2] || "") : ""));
+    const reg = cityQ || regQ || (state.filterCity !== "ALL" ? state.filterCity : (ctx.curHotel && !q.includes("كل") && !q.includes("مصر") ? String(ctx.curHotel[2] || "") : ""));
     const selectedCity = cityQ || (state.filterCity !== "ALL" ? state.filterCity : "");
 
     // 1. Compare Transport (Go Bus vs WE Bus vs Private Car)
