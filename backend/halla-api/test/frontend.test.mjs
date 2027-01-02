@@ -111,7 +111,9 @@ test("hotel city mapping separates the combined destination regions", () => {
 
 test("AI copilot sends conversation history and renders selectable package recommendations", () => {
   assert.match(html, /window\.hallaSendChatMessage = async function\(question, context\)/);
-  assert.match(html, /hallaAiChatHistory\.slice\(-10\)/);
+  assert.match(html, /hallaAiChatHistory\.slice\(-8\)/);
+  assert.match(html, /content:cleanQuestion/);
+  assert.match(html, /\}\.slice\(-10\)/);
   assert.match(html, /body:JSON\.stringify\(\{provider:selectedProvider,messages:messages\}\)/);
   assert.match(html, /data-ai-pick=\\"\s*\+ h\.id \+\s*\\" data-ai-append=\\"1\\"/);
   assert.match(html, /appendToPackage: true/);
