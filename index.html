@@ -10767,13 +10767,26 @@ renderLiveTransportStrip();
       var priceRows = PRICES_BY_HOTEL[id] || [];
       var now = new Date();
       var todayIso = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0");
-      var startDates = new Set([todayIso]);
-      if (hallaIsValidIsoDate(state.startDate)) startDates.add(String(state.startDate));
+      var startDates = new Set();
+      function addCandidate(value){
+        var iso = String(value || "");
+        if (hallaIsValidIsoDate(iso) && iso >= todayIso) startDates.add(iso);
+      }
+      addCandidate(todayIso);
+      addCandidate(state.startDate);
+      // A stay's total changes only when its first or last night crosses a rate boundary.
+      // Test both sides of every boundary, including the stay-length offset, without scanning every calendar day.
       priceRows.forEach(function(row){
-        if (Number(row.rIdx) === roomIndex && hallaIsValidIsoDate(row.from) && String(row.from) >= todayIso) startDates.add(String(row.from));
+        if (Number(row.rIdx) !== roomIndex || !hallaIsValidIsoDate(row.from) || !hallaIsValidIsoDate(row.to)) return;
+        var boundaries = [String(row.from), addDays(String(row.to), 1)];
+        boundaries.forEach(function(boundary){
+          addCandidate(boundary);
+          addCandidate(addDays(boundary, -1));
+          addCandidate(addDays(boundary, -pricedNights));
+          addCandidate(addDays(boundary, -pricedNights - 1));
+        });
       });
       Array.from(startDates).sort().forEach(function(startDate){
-        if (startDate < todayIso) return;
         var coverage = window.checkStayNightCoverage(id, roomIndex, startDate, pricedNights);
         if (!coverage || !coverage.allCovered || coverage.ambiguousRates ||
             !Array.isArray(coverage.covered) || coverage.covered.length !== pricedNights) return;
@@ -10790,6 +10803,7 @@ renderLiveTransportStrip();
         if (!valid || !firstMix || !Number.isFinite(total) || total <= 0) return;
         var roomCount = Math.max(1, Number(firstMix.roomCount) || 1);
         var roomAdjustment = stop ? Number(stop.customNightAdj) || 0 : 0;
+        // Match renderStops: the custom adjustment is per room per night, and the final total cannot go below zero.
         total = Math.max(0, total + roomAdjustment * roomCount * pricedNights);
         out.push({
           from: startDate,
