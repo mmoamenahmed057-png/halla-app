@@ -4481,7 +4481,8 @@ document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () 
     hallaAiSearchState = { query, terms: [], stars: 0, region: "", unsupported: [], status: "error", note: result && result.error ? result.error : "تعذر تحليل طلب البحث." };
   } else {
     try {
-      const raw = String(result.text || "").trim();
+      const primaryExpert = Array.isArray(result.experts) ? (result.experts.find(x => x.provider === "gemini" && x.text) || result.experts.find(x => x.text)) : null;
+      const raw = String(primaryExpert ? primaryExpert.text : result.text || "").trim();
       const start = raw.indexOf("{");
       const end = raw.lastIndexOf("}");
       if (start < 0 || end < start) throw new Error("لا يوجد JSON في الرد.");
@@ -4491,7 +4492,7 @@ document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () 
       const region = DB.regions.includes(String(parsed.region || "")) ? String(parsed.region) : "";
       const unsupported = Array.isArray(parsed.unsupported_terms) ? parsed.unsupported_terms.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5) : [];
       if (!terms.length && !stars && !region) throw new Error("لم أستطع استخراج مرشحات واضحة من الطلب.");
-      hallaAiSearchState = { query, terms, stars, region, unsupported, status: "success", note: "تم تحويل طلبك إلى مرشحات بحث قابلة للتحقق من بيانات Halla." };
+      hallaAiSearchState = { query, terms, stars, region, unsupported, status: "success", note: "تم تحويل طلبك إلى مرشحات بحث قابلة للتحقق من بيانات Halla." + (result.engines && result.engines.length ? " الخبراء المشاركون: " + result.engines.map(x => x.provider === "gemini" ? "Gemini" : x.provider === "openai" ? "OpenAI" : x.provider).join(" + ") + "." : "") };
     } catch (error) {
       hallaAiSearchState = { query, terms: [], stars: 0, region: "", unsupported: [], status: "error", note: "رد الذكاء الاصطناعي لم يكن بصيغة مرشحات صالحة: " + (error.message || "خطأ غير معروف") };
     }
@@ -6684,7 +6685,7 @@ function renderSmartAssist() {
   };
   smartAssistAiKey = JSON.stringify(aiContext);
   smartAssistAiPrompt = [
-    "أنت مستشار مبيعات سياحية داخل تطبيق Halla.",
+    "أنت مجلس خبراء مبيعات سياحية داخل تطبيق Halla: خبير مبيعات، خبير فنادق، ومراجع مستقل للدقة. اتفقوا على صياغة واحدة واضحة دون افتراضات.",
     "حلّل المرشح الأساسي والبديل الاقتصادي وخيار الترقية اعتمادًا على بيانات Halla المرفقة فقط.",
     "اكتب بالعربية المصرية الواضحة 3 إلى 5 جمل قصيرة وعملية تساعد موظف المبيعات على عرض الترشيح وإقناع العميل.",
     "لا تغيّر اختيار Halla الأساسي، ولا تعِد ترتيب الفنادق، ولا تحسب أي أسعار.",
@@ -6832,7 +6833,7 @@ document.addEventListener("click", async event => {
     return;
   }
 
-  const result = await window.hallaRequestAiText(prompt);
+  const result = typeof window.hallaRequestAiCouncil === "function" ? await window.hallaRequestAiCouncil(prompt) : await window.hallaRequestAiText(prompt);
   if (smartAssistAiKey !== requestKey) return; // Ignore a response for an older search.
   smartAssistAiState = result && result.ok && result.text
     ? { key: requestKey, status: "success", text: result.text, error: "" }
@@ -10275,7 +10276,7 @@ renderLiveTransportStrip();
     log.appendChild(d);
     try{ log.scrollTop=log.scrollHeight; }catch(_){}
   }
-  async function requestExternalAi(question){
+  async function requestExternalAi(question, providerOverride){
     if(!question) return {ok:false,error:"اكتب المطلوب أولًا."};
     var h=await getAiHealth();
     if(!h || !h.ok) return {ok:false,error:"تعذر الاتصال بخادم Halla للتحقق من حالة AI."};
@@ -10287,20 +10288,21 @@ renderLiveTransportStrip();
       var r=await fetch(API+"/api/ai/chat",{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body:JSON.stringify({provider:(h.geminiConfigured?"gemini":"openai"),messages:[{role:"user",content:question}]}),
+        body:JSON.stringify({provider:(providerOverride || (h.geminiConfigured?"gemini":"openai")),messages:[{role:"user",content:question}]}),
         cache:"no-store"
       });
       var j=await r.json().catch(function(){return {};});
       if(!r.ok) return {ok:false,error:j && j.error ? j.error : "فشل طلب AI (HTTP "+r.status+")."};
       if(!j || typeof j.text!=="string" || !j.text.trim()) return {ok:false,error:"الخادم لم يرجع نصًا صالحًا من نموذج AI."};
-      return {ok:true,text:j.text.trim(),model:j.model||""};
+      return {ok:true,text:j.text.trim(),model:j.model||"",engines:Array.isArray(j.engines)?j.engines:[],experts:Array.isArray(j.experts)?j.experts:[],partial:Boolean(j.partial)};
     }catch(_){
       return {ok:false,error:"تعذر الاتصال بخدمة AI. تحقق من الإنترنت وحاول مرة أخرى."};
     }
   }
   window.hallaRequestAiText=requestExternalAi;
+  window.hallaRequestAiCouncil=function(question){ return requestExternalAi(question,"ensemble"); };
   async function tryExternalAi(question){
-    var result=await requestExternalAi(question);
+    var result=await requestExternalAi(question,"ensemble");
     if(result.ok) appendAiExternalMsg(result.text);
     else appendAiStatusMsg(result.error);
     return result;
