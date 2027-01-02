@@ -189,10 +189,14 @@ test("V58 no longer overwrites the V59 theme toggle icon on an interval", () => 
 });
 
 test("hotel cheapest-date suggestions use the selected room and full night-by-night total", () => {
-  const calc = html.match(/function calcRoomMix\(priceRow, basis, adults, mode\) \{[\s\S]*?\n\}/);
-  const validDate = html.match(/function hallaIsValidIsoDate\(s\) \{[\s\S]*?\n\}/);
-  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\)\{[\s\S]*?\n  \}/);
-  assert.ok(calc && validDate && cheapest, "pricing helpers should exist");
+  const calcStart = html.indexOf("function calcRoomMix(");
+  const dateStart = html.indexOf("function hallaIsValidIsoDate(", calcStart);
+  const cheapestStart = html.indexOf("function cheapestDates47(");
+  const cheapestEnd = html.indexOf("\n  function hotelName47(", cheapestStart);
+  assert.ok(calcStart >= 0 && dateStart > calcStart && cheapestStart >= 0 && cheapestEnd > cheapestStart,
+    "pricing helpers should exist");
+  const calcSource = html.slice(calcStart, dateStart);
+  const cheapestSource = html.slice(cheapestStart, cheapestEnd);
   const addDays = (iso, days) => {
     const date = new Date(iso + "T12:00:00Z");
     date.setUTCDate(date.getUTCDate() + days);
@@ -209,16 +213,13 @@ test("hotel cheapest-date suggestions use the selected room and full night-by-ni
     state: { mode: "single", singleNights: 2, adults: 2, roomMix: "auto", startDate: "2027-01-05",
       stops: [{ hId: 1, rIdx: 0, nights: 2 }] },
     HOTEL_MAP: { 1: { basis: "للغرفة في الليلة", rooms: ["Standard"] } },
-    calcRoomMix: null,
-    hallaIsValidIsoDate: null,
     addDays,
     window: {},
     console: { error() {} },
     Set, Date, Number, Math, Array
   };
-  vm.runInNewContext(calc[0] + "\n" + validDate[0] +
-    "\nthis.calcRoomMix = calcRoomMix; this.hallaIsValidIsoDate = hallaIsValidIsoDate;", sandbox);
-  sandbox.calcRoomMix = sandbox.calcRoomMix;
+  vm.runInNewContext(calcSource + "\nthis.calcRoomMix = calcRoomMix;", sandbox);
+  sandbox.hallaIsValidIsoDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value));
   sandbox.window.checkStayNightCoverage = (id, roomIndex, start, nights) => {
     const covered = [], missing = [], ambiguousDates = [];
     for (let i = 0; i < nights; i++) {
@@ -231,7 +232,7 @@ test("hotel cheapest-date suggestions use the selected room and full night-by-ni
     return { allCovered: !missing.length && !ambiguousDates.length, ambiguousRates: !!ambiguousDates.length,
       covered, missingDates: missing, ambiguousDates };
   };
-  vm.runInNewContext(cheapest[0] + "\nthis.result = cheapestDates47(1, 8, 0);", sandbox);
+  vm.runInNewContext(cheapestSource + "\nthis.result = cheapestDates47(1, 8, 0);", sandbox);
   assert.equal(sandbox.result.length, 3);
   assert.equal(sandbox.result[0].from, "2027-01-05");
   assert.equal(sandbox.result[0].price, 300);
@@ -240,9 +241,11 @@ test("hotel cheapest-date suggestions use the selected room and full night-by-ni
 });
 
 test("hotel cheapest-date suggestions reject incomplete and overlapping price coverage", () => {
-  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\)\{[\s\S]*?\n  \}/);
-  assert.ok(cheapest, "cheapest-date engine should exist");
-  assert.match(cheapest[0], /coverage\.ambiguousRates/);
-  assert.match(cheapest[0], /coverage\.covered\.length !== pricedNights/);
-  assert.match(cheapest[0], /Number\(row\.rIdx\) === roomIndex/);
+  const start = html.indexOf("function cheapestDates47(");
+  const end = html.indexOf("\n  function hotelName47(", start);
+  assert.ok(start >= 0 && end > start, "cheapest-date engine should exist");
+  const cheapest = html.slice(start, end);
+  assert.match(cheapest, /coverage\.ambiguousRates/);
+  assert.match(cheapest, /coverage\.covered\.length !== pricedNights/);
+  assert.match(cheapest, /Number\(row\.rIdx\) === roomIndex/);
 });
