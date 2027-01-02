@@ -71,3 +71,16 @@ test("existing authentication and cloud sync guards remain present", () => {
 test("frontend source stays within the 1.15 MB maintenance budget", () => {
   assert.ok(Buffer.byteLength(html, "utf8") < 1_150_000, "unexpected frontend bundle growth");
 });
+
+test("cloud sync locks before its first network wait and always unlocks", () => {
+  const start = html.indexOf("async function syncAdditions()");
+  assert.ok(start >= 0, "syncAdditions should exist");
+  const end = html.indexOf("\\n  }", start);
+  assert.ok(end > start, "syncAdditions should have a closing boundary");
+  const source = html.slice(start, end);
+  const lock = source.indexOf("syncBusy = true");
+  const firstWait = source.indexOf("await fetchSnapshot(true)");
+  assert.ok(lock >= 0 && firstWait > lock, "sync lock must be set before the first network wait");
+  assert.match(source, /button\\.disabled = true/);
+  assert.match(source, /finally[\\s\\S]*syncBusy = false/);
+});
