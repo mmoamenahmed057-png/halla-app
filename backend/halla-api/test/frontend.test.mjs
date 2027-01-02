@@ -55,7 +55,7 @@ test("AI requests reject concurrent submissions and always release the lock", ()
 });
 
 test("background animation pauses while hidden and resumes when visible", () => {
-  assert.match(html, /function draw\(\) \{[\s\S]{0,500}if \(document\.hidden\) return;/);
+  assert.match(html, /function draw\(\)\s*\{[\s\S]{0,500}if \(document\.hidden\) return;/);
   assert.match(html, /addEventListener\("visibilitychange", function\(\)\{[\s\S]{0,120}requestAnimationFrame\(draw\)/);
   assert.match(html, /setInterval\(function\(\)\{ if \(!document\.hidden\) renderBtn\(\); \}, 1000\)/);
 });
