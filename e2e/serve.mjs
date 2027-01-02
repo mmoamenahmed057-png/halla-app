@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Use the repository candidate, not the deployed production copy.
 // The preview serves the exact V59 maintenance candidate for deterministic regression checks.
+// The browser QA server exposes only the candidate frontend, not private files.
 const indexPath = path.resolve(here, "..", "index.html");
 // CI serves the exact candidate index.html so browser checks exercise the proposed V59 update.
 const html = fs.readFileSync(indexPath);
