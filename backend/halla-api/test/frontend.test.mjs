@@ -171,3 +171,17 @@ test("light theme preserves section and component-specific colors", () => {
   assert.ok(html.includes("body.halla59-light .card-head.teal{"));
   assert.ok(html.includes("body.halla59-light .card-head.gold{"));
 });
+
+test("V59 warm theme removes the legacy opaque V52 background layer", () => {
+  const v59 = html.slice(html.indexOf("/* ===== Halla V59:"));
+  assert.match(v59, /var legacyBackground = document\.getElementById\("hallaBg52"\)/);
+  assert.match(v59, /if \(legacyBackground && legacyBackground !== wrap\) legacyBackground\.remove\(\)/);
+});
+
+test("V58 no longer overwrites the V59 theme toggle icon on an interval", () => {
+  const v58Start = html.indexOf("/* ===== Halla V58:");
+  const v59Start = html.indexOf("/* ===== Halla V59:");
+  assert.ok(v58Start >= 0 && v59Start > v58Start);
+  const v58 = html.slice(v58Start, v59Start);
+  assert.doesNotMatch(v58, /setInterval\(render,\s*900\)/);
+});
