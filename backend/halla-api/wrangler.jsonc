@@ -8,7 +8,7 @@
   "observability": { "enabled": true },
   "vars": {
     "SUPABASE_URL": "https://mvwuvxmneusphifrdrnc.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_D0iCROZf8jSsMEgFBx0xg0g_PkXX1mpc",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_D0iCROZf8jSsMEgFBx0g0g_PkXX1mpc",
     "AI_ENABLED": "true",
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "OPENAI_MODEL": "gpt-6.2-sol",
