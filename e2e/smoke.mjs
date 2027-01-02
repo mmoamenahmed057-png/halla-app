@@ -238,6 +238,50 @@ try {
     await mobile.close();
   });
 
+  await check("footer sun/moon theme icon stays visible and changes with the selected theme", async () => {
+    const button = page.locator("#btnBgToggle52");
+    await button.waitFor({ state: "visible" });
+    const initial = await page.locator("body").evaluate(el => el.classList.contains("halla59-light"));
+    await button.click();
+    await page.waitForFunction(() => {
+      const b = document.querySelector("#btnBgToggle52");
+      return b && b.querySelector("svg circle") && document.body.classList.contains("halla59-light");
+    }).catch(async () => {
+      await page.waitForFunction(() => document.body.classList.contains("halla59-light"));
+    });
+    const sun = await button.evaluate(el => {
+      const svg = el.querySelector("svg");
+      const circle = svg?.querySelector("circle");
+      const rays = svg?.querySelector("g");
+      const rect = svg?.getBoundingClientRect();
+      return { svg: !!svg, circle: !!circle, rays: !!rays, width: rect?.width || 0, height: rect?.height || 0,
+        fill: circle?.getAttribute("fill") || "", stroke: rays?.getAttribute("stroke") || "",
+        buttonText: el.innerText, aria: el.getAttribute("aria-label") };
+    });
+    if (!sun.svg || !sun.circle || !sun.rays || sun.width < 20 || sun.height < 20) throw new Error("Sun SVG is missing, clipped or too small: " + JSON.stringify(sun));
+    if (!sun.fill || !sun.stroke) throw new Error("Sun icon has no explicit bright fill/stroke: " + JSON.stringify(sun));
+    await button.click();
+    await page.waitForFunction(() => document.body.classList.contains("halla59-dark"));
+    if (initial) await button.click();
+  });
+
+  await check("hotel-card cheapest-dates action opens promptly and renders date rows", async () => {
+    const button = page.locator("#stopsContainer select.sel-stop-hotel").first().locator("xpath=..").locator("button").filter({ hasText: "أرخص التواريخ" });
+    await button.waitFor({ state: "visible", timeout: 10000 });
+    const started = Date.now();
+    await button.click();
+    await page.locator("#cheapestModal47.open").waitFor({ state: "visible", timeout: 5000 });
+    const elapsedMs = Date.now() - started;
+    const body = page.locator("#cheapestModal47Body");
+    const text = (await body.innerText()).trim();
+    if (!text) throw new Error("Cheapest-dates modal opened with an empty body");
+    if (text.includes("لا توجد أسعار مسجلة")) throw new Error("Selected hotel has no embedded price rows");
+    const dateRows = await body.locator("div[style*='border:1px solid']").count();
+    if (dateRows < 1) throw new Error("No date/price rows rendered: " + text);
+    if (elapsedMs > 2000) throw new Error("Cheapest-dates modal took " + elapsedMs + "ms to open and render");
+    await page.keyboard.press("Escape");
+  });
+
   await check("no uncaught JavaScript exceptions occurred", async () => {
     if (runtimeErrors.length) throw new Error(runtimeErrors.join("\n---\n"));
   });
