@@ -5737,6 +5737,38 @@ input:focus, select:focus, textarea:focus {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
+
+/* V59 mobile refinement: touch targets and native horizontal table scrolling */
+@media (max-width: 900px) {
+  .hdr-actions .btn {
+    min-height: 44px !important;
+    padding-block: 10px !important;
+  }
+  .stop-card button[data-stop-index] {
+    min-height: 44px !important;
+    padding: 10px 14px !important;
+    touch-action: manipulation;
+  }
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212,175,55,.75) rgba(148,163,184,.12);
+    padding-bottom: 5px;
+  }
+  .table-wrap table {
+    min-width: 760px;
+  }
+}
+@media (max-width: 480px) {
+  .hdr-actions { gap: 8px !important; }
+  .hdr-actions .btn { font-size: 12px !important; }
+  .stop-card button[data-stop-index] { width: 100%; }
+}
+
 </style></head>` +
     `<body><button class="btn-p" onclick="window.print()">🖨️ طباعة / حفظ كـ PDF</button>` +
     `<div class="hdr"><h1>عرض سعر باكيدج — هلا اب</h1><div class="sig">Make with : Moamen</div></div>` +
