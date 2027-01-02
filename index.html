@@ -10932,7 +10932,7 @@ renderLiveTransportStrip();
         btn.textContent = "📅 أرخص التواريخ";
         btn.style.marginTop = "6px";
         btn.dataset.stopIndex = sel.dataset.idx || "0";
-        btn.addEventListener("click", function(){ openCheapest47(sel.value, btn.dataset.stopIndex); });
+        btn.addEventListener("click", function(event){ event.preventDefault(); event.stopPropagation(); openCheapest47(sel.value, btn.dataset.stopIndex); });
         var field = sel.closest(".field") || sel.parentNode;
         if (field) field.appendChild(btn);
       });
