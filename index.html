@@ -4420,6 +4420,21 @@ function openGobusModal() {
   document.getElementById("gobusModal").classList.add("open");
 }
 
+// Coalesce rapid text/number input updates so the full calculator render runs once
+// after the user pauses, rather than rebuilding every card on every keystroke.
+let hallaRenderTimer = 0;
+function scheduleHallaRender() {
+  if (hallaRenderTimer) clearTimeout(hallaRenderTimer);
+  hallaRenderTimer = setTimeout(() => {
+    hallaRenderTimer = 0;
+    try { renderAll(); }
+    catch (error) {
+      console.error("[Halla] Render failed:", error);
+      if (typeof showToast === "function") showToast("⚠️ تعذر تحديث العرض. راجع البيانات وحاول مرة أخرى.");
+    }
+  }, 100);
+}
+
 // ── Event Bindings ──────────────────────────────────────────────────
 document.getElementById("modeSingle").addEventListener("click", () => { state.mode = "single"; renderAll(); });
 document.getElementById("modePackage").addEventListener("click", () => { state.mode = "package"; if (Array.isArray(state.stops) && state.stops.length) { distributeNightsToStops(Math.max(state.stops.length, Number(state.singleNights) || state.stops.length)); } renderAll(); });
@@ -4432,7 +4447,7 @@ document.getElementById("btnKidsMinus").addEventListener("click", () => { state.
 document.getElementById("btnKidsPlus").addEventListener("click", () => { state.kids = Math.min(6, state.kids + 1); renderAll(); });
 document.getElementById("selKidsAge").addEventListener("change", e => { state.kidsAge = e.target.value; renderAll(); });
 document.getElementById("selRoomMix").addEventListener("change", e => { state.roomMix = e.target.value; renderAll(); });
-document.getElementById("inpBudget").addEventListener("input", e => { state.budget = Math.max(0, +e.target.value || 0); renderAll(); });
+document.getElementById("inpBudget").addEventListener("input", e => { state.budget = Math.max(0, +e.target.value || 0); scheduleHallaRender(); });
 document.getElementById("selSearchMode").addEventListener("change", e => { state.searchMode = e.target.value; renderAll(); });
 document.getElementById("selTolerance").addEventListener("change", e => { state.tolerance = +e.target.value; renderAll(); });
 document.getElementById("btnGobusToggle").addEventListener("click", () => {
@@ -4451,7 +4466,7 @@ document.getElementById("selWebusClass")?.addEventListener("change", e => { stat
 document.getElementById("inpSearch").addEventListener("input", e => {
   state.searchQuery = e.target.value;
   hallaAiSearchState = { query: "", terms: [], stars: 0, region: "", unsupported: [], status: "idle", note: "" };
-  renderAll();
+  scheduleHallaRender();
 });
 document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () => {
   const query = state.searchQuery.trim();
@@ -4471,9 +4486,14 @@ document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () 
     "ممنوع تخمين مزايا أو خدمات أو أسعار أو توافر. أي طلب ميزة غير موجودة كحقل مؤكد ضعه في unsupported_terms.",
     "طلب العميل: " + query
   ].join("\n");
-  const result = typeof window.hallaRequestAiCouncil === "function"
-    ? await window.hallaRequestAiCouncil(prompt)
-    : (typeof window.hallaRequestAiText === "function" ? await window.hallaRequestAiText(prompt) : { ok: false, error: "خدمة AI غير جاهزة." });
+  let result;
+  try {
+    result = typeof window.hallaRequestAiCouncil === "function"
+      ? await window.hallaRequestAiCouncil(prompt)
+      : (typeof window.hallaRequestAiText === "function" ? await window.hallaRequestAiText(prompt) : { ok: false, error: "خدمة AI غير جاهزة." });
+  } catch (error) {
+    result = { ok: false, error: error && error.message ? error.message : "تعذر الاتصال بخدمة AI." };
+  }
   if (normalizeHallaSearchText(state.searchQuery) !== normalizeHallaSearchText(query)) {
     if (button) { button.disabled = false; button.textContent = "🧠 فهم البحث"; }
     return;
@@ -9869,16 +9889,24 @@ renderLiveTransportStrip();
   async function syncAdditions() {
     if (window.hallaCloudRole !== "admin") throw new Error("المزامنة متاحة للأدمن فقط.");
     if (syncBusy) return;
-    if (!window.hallaCloudSnapshot) await fetchSnapshot(true);
-    const plan = buildSyncPlan(window.hallaCloudSnapshot);
-    window.hallaCloudSyncPlan = plan;
-    renderCloudPlan(plan);
-    if (!plan.canSync) throw new Error("توجد سجلات أو معرفات متعارضة؛ لم يتم رفع أي سجل.");
-    if (!plan.newHotels.length && !plan.newPrices.length) { safeToast("✓ قاعدة البيانات تحتوي بالفعل على كل إضافات هذه النسخة."); return; }
+
+    // Lock immediately, before any network wait, to prevent double-click races.
     syncBusy = true;
     const button = el("btnHallaSyncAdditions");
-    if (button) { button.disabled = true; button.textContent = "جاري المزامنة..."; }
+    if (button) { button.disabled = true; button.textContent = "جاري تجهيز المزامنة..."; }
+
     try {
+      if (!window.hallaCloudSnapshot) await fetchSnapshot(true);
+      const plan = buildSyncPlan(window.hallaCloudSnapshot);
+      window.hallaCloudSyncPlan = plan;
+      renderCloudPlan(plan);
+      if (!plan.canSync) throw new Error("توجد سجلات أو معرفات متعارضة؛ لم يتم رفع أي سجل.");
+      if (!plan.newHotels.length && !plan.newPrices.length) {
+        safeToast("✓ قاعدة البيانات تحتوي بالفعل على كل إضافات هذه النسخة.");
+        return;
+      }
+
+      if (button) button.textContent = "جاري المزامنة...";
       for (let i = 0; i < plan.newHotels.length; i++) {
         setText("hallaCloudStatus", "جاري إضافة الفندق " + (i + 1) + " من " + plan.newHotels.length + " إلى Supabase...");
         await apiRequest("/api/data/hotels", { method: "POST", body: plan.newHotels[i] });
@@ -10288,29 +10316,36 @@ renderLiveTransportStrip();
     log.appendChild(d);
     try{ log.scrollTop=log.scrollHeight; }catch(_){}
   }
+  var externalAiRequestPending = false;
   async function requestExternalAi(question, providerOverride){
-    if(!question) return {ok:false,error:"اكتب المطلوب أولًا."};
-    var h=await getAiHealth();
-    if(!h || !h.ok) return {ok:false,error:"تعذر الاتصال بخادم Halla للتحقق من حالة AI."};
-    if(!h.aiEnabled) return {ok:false,error:"مساعد AI الخارجي غير مفعّل حاليًا على الخادم."};
-    if(!h.geminiConfigured && !h.openaiConfigured) return {ok:false,error:"لم يتم إعداد مفتاح لمزود AI على الخادم."};
-    var selectedProvider = providerOverride || (h.geminiConfigured?"gemini":"openai");
-    if(providerOverride === "ensemble" && !h.aiCouncilSupported) selectedProvider = h.geminiConfigured ? "gemini" : "openai";
-    var token=findAccessToken();
-    if(!token) return {ok:false,error:"سجّل الدخول بحساب Halla أولًا لاستخدام AI الخارجي."};
-    try{
-      var r=await fetch(API+"/api/ai/chat",{
-        method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body:JSON.stringify({provider:selectedProvider,messages:[{role:"user",content:question}]}),
-        cache:"no-store"
-      });
-      var j=await r.json().catch(function(){return {};});
-      if(!r.ok) return {ok:false,error:j && j.error ? j.error : "فشل طلب AI (HTTP "+r.status+")."};
-      if(!j || typeof j.text!=="string" || !j.text.trim()) return {ok:false,error:"الخادم لم يرجع نصًا صالحًا من نموذج AI."};
-      return {ok:true,text:j.text.trim(),model:j.model||"",engines:Array.isArray(j.engines)?j.engines:[],experts:Array.isArray(j.experts)?j.experts:[],partial:Boolean(j.partial)};
-    }catch(_){
-      return {ok:false,error:"تعذر الاتصال بخدمة AI. تحقق من الإنترنت وحاول مرة أخرى."};
+    if(externalAiRequestPending) return {ok:false,error:"في طلب AI آخر قيد التنفيذ. انتظر انتهاءه ثم حاول مرة أخرى."};
+    externalAiRequestPending = true;
+    try {
+      if(!question) return {ok:false,error:"اكتب المطلوب أولًا."};
+      var h=await getAiHealth();
+      if(!h || !h.ok) return {ok:false,error:"تعذر الاتصال بخادم Halla للتحقق من حالة AI."};
+      if(!h.aiEnabled) return {ok:false,error:"مساعد AI الخارجي غير مفعّل حاليًا على الخادم."};
+      if(!h.geminiConfigured && !h.openaiConfigured) return {ok:false,error:"لم يتم إعداد مفتاح لمزود AI على الخادم."};
+      var selectedProvider = providerOverride || (h.geminiConfigured?"gemini":"openai");
+      if(providerOverride === "ensemble" && !h.aiCouncilSupported) selectedProvider = h.geminiConfigured ? "gemini" : "openai";
+      var token=findAccessToken();
+      if(!token) return {ok:false,error:"سجّل الدخول بحساب Halla أولًا لاستخدام AI الخارجي."};
+      try{
+        var r=await fetch(API+"/api/ai/chat",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+          body:JSON.stringify({provider:selectedProvider,messages:[{role:"user",content:question}]}),
+          cache:"no-store"
+        });
+        var j=await r.json().catch(function(){return {};});
+        if(!r.ok) return {ok:false,error:j && j.error ? j.error : "فشل طلب AI (HTTP "+r.status+")."};
+        if(!j || typeof j.text!=="string" || !j.text.trim()) return {ok:false,error:"الخادم لم يرجع نصًا صالحًا من نموذج AI."};
+        return {ok:true,text:j.text.trim(),model:j.model||"",engines:Array.isArray(j.engines)?j.engines:[],experts:Array.isArray(j.experts)?j.experts:[],partial:Boolean(j.partial)};
+      }catch(_){
+        return {ok:false,error:"تعذر الاتصال بخدمة AI. تحقق من الإنترنت وحاول مرة أخرى."};
+      }
+    } finally {
+      externalAiRequestPending = false;
     }
   }
   window.hallaRequestAiText=requestExternalAi;
@@ -12908,6 +12943,9 @@ renderLiveTransportStrip();
   var glowA = document.getElementById("hallaGlow59a"), glowB = document.getElementById("hallaGlow59b");
   var sx = 0, sy = 0, frame = 0;
   function draw(){
+    // Stop the animation loop while the page is in the background.
+    // visibilitychange below restarts a single loop when the page is visible again.
+    if (document.hidden) return;
     frame++;
     var light = document.body.classList.contains("halla59-light");
     ctx.clearRect(0, 0, W, H);
@@ -12946,6 +12984,9 @@ renderLiveTransportStrip();
     requestAnimationFrame(draw);
   }
   if(!reduced) requestAnimationFrame(draw); else draw();
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden && !reduced) requestAnimationFrame(draw);
+  });
 
   /* ---------- تبديل أسود/أبيض بالقمر والشمس ---------- */
   function renderBtn(){
@@ -12984,7 +13025,7 @@ renderLiveTransportStrip();
   if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", setup); } else { setup(); }
   setTimeout(setup, 900);
   setTimeout(setup, 2200);
-  setInterval(renderBtn, 1000);
+  setInterval(function(){ if (!document.hidden) renderBtn(); }, 1000);
 })();
 </script>
 
