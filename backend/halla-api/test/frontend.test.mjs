@@ -81,6 +81,6 @@ test("cloud sync locks before its first network wait and always unlocks", () => 
   const lock = source.indexOf("syncBusy = true");
   const firstWait = source.indexOf("await fetchSnapshot(true)");
   assert.ok(lock >= 0 && firstWait > lock, "sync lock must be set before the first network wait");
-  assert.match(source, /button\\.disabled = true/);
-  assert.match(source, /finally[\\s\\S]*syncBusy = false/);
+  assert.match(source, /button\.disabled = true/);
+  assert.match(source, /finally[\s\S]*syncBusy = false/);
 });
