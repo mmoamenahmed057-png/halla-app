@@ -258,6 +258,6 @@ test("hotel cheapest-date suggestions reject incomplete and overlapping price co
   const cheapest = html.slice(start, end);
   assert.match(cheapest, /coverage\.ambiguousRates/);
   assert.match(cheapest, /coverage\.covered\.length !== pricedNights/);
-  assert.match(cheapest, /Number\(row\.rIdx\) === roomIndex/);
+  assert.match(cheapest, /Number\(row\.rIdx\) !== roomIndex/);
   assert.match(cheapest, /addDays\(boundary, -pricedNights - 1\)/);
 });
