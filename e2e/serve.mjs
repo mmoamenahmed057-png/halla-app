@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const indexPath = path.resolve(here, "..", "index.html");
+// CI serves the exact candidate index.html so browser checks exercise the proposed V59 update.
 const html = fs.readFileSync(indexPath);
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, "http://127.0.0.1:4173").pathname;
