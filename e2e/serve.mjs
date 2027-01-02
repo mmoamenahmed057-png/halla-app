@@ -7,7 +7,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const indexPath = path.resolve(here, "..", "index.html");
 const html = fs.readFileSync(indexPath);
 const server = http.createServer((req, res) => {
-  if (req.url === "/" || req.url === "/index.html") {
+  const pathname = new URL(req.url, "http://127.0.0.1:4173").pathname;
+  if (pathname === "/" || pathname === "/index.html") {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     res.end(html);
     return;
