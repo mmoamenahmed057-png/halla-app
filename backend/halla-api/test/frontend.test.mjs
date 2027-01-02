@@ -188,7 +188,7 @@ test("V58 no longer overwrites the V59 theme toggle icon on an interval", () => 
   assert.doesNotMatch(v58, /setInterval\(render,\s*900\)/);
 });
 
-test("hotel cheapest-date suggestions use the selected room and full night-by-night total", () => {
+test("hotel cheapest-date suggestions use selected room, rate boundaries and full stay total", () => {
   const calcStart = html.indexOf("function calcRoomMix(");
   const dateStart = html.indexOf("function hallaIsValidIsoDate(", calcStart);
   const cheapestStart = html.indexOf("function cheapestDates47(");
@@ -205,14 +205,15 @@ test("hotel cheapest-date suggestions use the selected room and full night-by-ni
   const prices = [
     { rIdx: 0, from: "2027-01-05", to: "2027-01-05", sgl: 100, dbl: 100, tpl: 150 },
     { rIdx: 0, from: "2027-01-06", to: "2027-01-06", sgl: 200, dbl: 200, tpl: 250 },
-    { rIdx: 0, from: "2027-01-07", to: "2027-01-08", sgl: 150, dbl: 150, tpl: 200 }
+    { rIdx: 0, from: "2027-01-07", to: "2027-01-08", sgl: 150, dbl: 150, tpl: 200 },
+    { rIdx: 1, from: "2027-01-05", to: "2027-01-08", sgl: 1, dbl: 1, tpl: 1 }
   ];
   const sandbox = {
     DB: { prices: [] },
     PRICES_BY_HOTEL: { 1: prices },
     state: { mode: "single", singleNights: 2, adults: 2, roomMix: "auto", startDate: "2027-01-05",
-      stops: [{ hId: 1, rIdx: 0, nights: 2 }] },
-    HOTEL_MAP: { 1: { basis: "للغرفة في الليلة", rooms: ["Standard"] } },
+      stops: [{ hId: 1, rIdx: 0, nights: 2, customNightAdj: 10 }] },
+    HOTEL_MAP: { 1: { basis: "للغرفة في الليلة", rooms: ["Standard", "Deluxe"] } },
     addDays,
     window: {},
     console: { error() {} },
@@ -230,14 +231,24 @@ test("hotel cheapest-date suggestions use the selected room and full night-by-ni
       else covered.push({ date: day, row: matches[0] });
     }
     return { allCovered: !missing.length && !ambiguousDates.length, ambiguousRates: !!ambiguousDates.length,
-      covered, missingDates: missing, ambiguousDates };
+      covered, missingDates: missing, ambiguousDates, rateChangedMidStay: covered.length > 1 &&
+        covered.some(x => x.row !== covered[0].row) };
   };
   vm.runInNewContext(cheapestSource + "\nthis.result = cheapestDates47(1, 8, 0);", sandbox);
   assert.equal(sandbox.result.length, 3);
   assert.equal(sandbox.result[0].from, "2027-01-05");
-  assert.equal(sandbox.result[0].price, 300);
+  assert.equal(sandbox.result[0].price, 320);
   assert.equal(sandbox.result[0].to, "2027-01-07");
-  assert.equal(sandbox.result[1].price, 300);
+  assert.equal(sandbox.result[1].from, "2027-01-07");
+  assert.equal(sandbox.result[1].price, 320);
+  assert.ok(sandbox.result.every(row => row.roomIndex === 0), "do not mix another room's cheaper rates");
+  assert.ok(sandbox.result.some(row => row.from === "2027-01-07"),
+    "include a best date at the end of a multi-day rate range");
+
+  prices.push({ rIdx: 0, from: "2027-01-05", to: "2027-01-05", sgl: 50, dbl: 50, tpl: 50 });
+  vm.runInNewContext(cheapestSource + "\nthis.result = cheapestDates47(1, 8, 0);", sandbox);
+  assert.ok(!sandbox.result.some(row => row.from === "2027-01-05"),
+    "reject overlapping prices for any night");
 });
 
 test("hotel cheapest-date suggestions reject incomplete and overlapping price coverage", () => {
@@ -248,4 +259,5 @@ test("hotel cheapest-date suggestions reject incomplete and overlapping price co
   assert.match(cheapest, /coverage\.ambiguousRates/);
   assert.match(cheapest, /coverage\.covered\.length !== pricedNights/);
   assert.match(cheapest, /Number\(row\.rIdx\) === roomIndex/);
+  assert.match(cheapest, /addDays\(boundary, -pricedNights - 1\)/);
 });
