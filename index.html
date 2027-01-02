@@ -10790,7 +10790,7 @@ renderLiveTransportStrip();
         if (!valid || !firstMix || !Number.isFinite(total) || total <= 0) return;
         var roomCount = Math.max(1, Number(firstMix.roomCount) || 1);
         var roomAdjustment = stop ? Number(stop.customNightAdj) || 0 : 0;
-        total += roomAdjustment * roomCount * pricedNights;
+        total = Math.max(0, total + roomAdjustment * roomCount * pricedNights);
         out.push({
           from: startDate,
           to: addDays(startDate, nights),
@@ -10820,7 +10820,9 @@ renderLiveTransportStrip();
   }
   function openCheapest47(hotelId, stopIndex){
     var id = Number(hotelId);
-    ensureModal("cheapestModal47", "📅 أرخص التواريخ — " + hotelName47(id));
+    var modal = ensureModal("cheapestModal47", "📅 أرخص التواريخ — " + hotelName47(id));
+    var modalTitle = modal.querySelector(".modal-title");
+    if (modalTitle) modalTitle.textContent = "📅 أرخص التواريخ — " + hotelName47(id);
     var body = document.getElementById("cheapestModal47Body");
     var rows = cheapestDates47(id, 8, stopIndex);
     var stop = (typeof state !== "undefined" && Array.isArray(state.stops))
