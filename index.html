@@ -8458,7 +8458,12 @@ document.addEventListener("change", function(e) {
       const list = aliases[city] || [];
       if ((key && text.includes(key)) || list.some(alias => text.includes(normalizeHallaSearchText(alias)))) matched.push(city);
     }
-    return matched.length === 1 ? matched[0] : "";
+    if (matched.length <= 1) return matched[0] || "";
+    const mostSpecific = matched.filter(city => {
+      const key = normalizeHallaSearchText(city);
+      return !matched.some(other => other !== city && normalizeHallaSearchText(other).includes(key));
+    });
+    return mostSpecific.length === 1 ? mostSpecific[0] : "";
   }
 
   function detectRegion(q) {
