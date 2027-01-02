@@ -281,7 +281,22 @@ try {
       if (!text.includes(expectedLabel)) throw new Error("Cheapest-dates context is missing " + expectedLabel + ": " + text);
     }
     if (elapsedMs > 2000) throw new Error("Cheapest-dates modal took " + elapsedMs + "ms to open and render");
+
+    // The visible close button must close even if another page listener stops bubbling.
+    await page.locator("#cheapestModal47 [data-close47]").click();
+    await page.locator("#cheapestModal47.open").waitFor({ state: "hidden", timeout: 2000 });
+
+    // Backdrop click is supported, while clicks inside the dialog must not dismiss it.
+    await button.click();
+    await page.locator("#cheapestModal47.open").waitFor({ state: "visible", timeout: 2000 });
+    await page.locator("#cheapestModal47").click({ position: { x: 8, y: 8 } });
+    await page.locator("#cheapestModal47.open").waitFor({ state: "hidden", timeout: 2000 });
+
+    // Escape must close it as well.
+    await button.click();
+    await page.locator("#cheapestModal47.open").waitFor({ state: "visible", timeout: 2000 });
     await page.keyboard.press("Escape");
+    await page.locator("#cheapestModal47.open").waitFor({ state: "hidden", timeout: 2000 });
   });
 
   await check("no uncaught JavaScript exceptions occurred", async () => {
