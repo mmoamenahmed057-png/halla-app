@@ -3473,50 +3473,41 @@ window.parseHotelChildPolicyMeta = function(policyText) {
   const minAge = matchedAge > 0 ? matchedAge : (isAdultsOnly ? 16 : 0);
   return { raw: txt, missing: false, adultsOnly: isAdultsOnly, minAge };
 };
-window.checkStayNightCoverage = function(hId, rIdx, checkInIso, nights) {
+window.checkStayNightCoverage = function(hId, rIdx, checkInIso, nights, lookupCache) {
   const rawN = Number(nights);
   if (!Number.isInteger(rawN) || rawN <= 0) {
-    return {
-      nights: rawN,
-      invalidNights: true,
-      allCovered: false,
-      missingDates: [checkInIso],
-      ambiguousRates: false,
-      ambiguousDates: [],
-      rateChangedMidStay: false,
-      covered: []
-    };
+    return { nights: rawN, invalidNights: true, allCovered: false, missingDates: [checkInIso],
+      ambiguousRates: false, ambiguousDates: [], rateChangedMidStay: false, covered: [] };
   }
-  const n = rawN;
-  const covered = [];
-  const missing = [];
-  const ambiguousDates = [];
-  const distinctRates = new Set();
+  const n = rawN, covered = [], missing = [], ambiguousDates = [], distinctRates = new Set();
   const list = PRICES_BY_HOTEL[hId] || [];
+  const hasRoom = rIdx !== null && rIdx !== undefined;
+  const roomIndex = hasRoom ? Number(rIdx) : null;
   for (let i = 0; i < n; i++) {
     const dt = (typeof addDays === "function") ? addDays(checkInIso, i) : checkInIso;
-    const matches = (rIdx !== null && rIdx !== undefined)
-      ? list.filter(p => p.rIdx === Number(rIdx) && p.from <= dt && p.to >= dt)
-      : list.filter(p => p.from <= dt && p.to >= dt);
-    if (matches.length > 1) ambiguousDates.push(dt);
-    const row = findPriceRow(hId, dt, rIdx);
-    if (!row) {
-      missing.push(dt);
-    } else {
-      covered.push({ date: dt, row });
+    let lookup = lookupCache && lookupCache.get(dt);
+    if (!lookup) {
+      let matchCount = 0, row = null;
+      for (let j = 0; j < list.length; j++) {
+        const candidate = list[j];
+        if ((hasRoom && candidate.rIdx !== roomIndex) || candidate.from > dt || candidate.to < dt) continue;
+        matchCount++;
+        if (!row || (!hasRoom && candidate.isFirst && !row.isFirst)) row = candidate;
+      }
+      lookup = { matchCount: matchCount, row: row };
+      if (lookupCache) lookupCache.set(dt, lookup);
+    }
+    if (lookup.matchCount > 1) ambiguousDates.push(dt);
+    if (!lookup.row) missing.push(dt);
+    else {
+      const row = lookup.row;
+      covered.push({ date: dt, row: row });
       distinctRates.add(`${row.sgl||0}|${row.dbl||0}|${row.tpl||0}|${row.meal||""}|${row.basis||""}`);
     }
   }
-  return {
-    nights: n,
-    invalidNights: false,
-    allCovered: missing.length === 0 && ambiguousDates.length === 0,
-    missingDates: missing,
-    ambiguousRates: ambiguousDates.length > 0,
-    ambiguousDates,
-    rateChangedMidStay: distinctRates.size > 1,
-    covered
-  };
+  return { nights: n, invalidNights: false, allCovered: missing.length === 0 && ambiguousDates.length === 0,
+    missingDates: missing, ambiguousRates: ambiguousDates.length > 0, ambiguousDates: ambiguousDates,
+    rateChangedMidStay: distinctRates.size > 1, covered: covered };
 };
 
 function getActiveStops() {
@@ -10849,8 +10840,10 @@ renderLiveTransportStrip();
           addCandidate(addDays(boundary, -pricedNights - 1));
         });
       });
+      // Reuse each room/date lookup across overlapping candidate stays.
+      var coverageCache = new Map();
       Array.from(startDates).sort().forEach(function(startDate){
-        var coverage = window.checkStayNightCoverage(id, roomIndex, startDate, pricedNights);
+        var coverage = window.checkStayNightCoverage(id, roomIndex, startDate, pricedNights, coverageCache);
         if (!coverage || !coverage.allCovered || coverage.ambiguousRates ||
             !Array.isArray(coverage.covered) || coverage.covered.length !== pricedNights) return;
         var total = 0, firstMix = null, valid = true;
@@ -13291,7 +13284,7 @@ renderLiveTransportStrip();
     /* زر القمر/الشمس — أيقونة فقط */
     "#btnBgToggle52{position:static !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;width:50px !important;height:50px !important;min-width:50px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(212,175,55,.55) !important;background:linear-gradient(180deg,rgba(212,175,55,.14),rgba(6,10,18,.9)) !important;color:#F4D57A !important;cursor:pointer !important;margin:0 6px !important;box-shadow:0 4px 16px rgba(0,0,0,.35) !important;line-height:0 !important;font-size:0 !important}" +
     "#btnBgToggle52:hover{border-color:#F4D57A !important}" +
-    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,214,102,.98)) !important;width:32px !important;height:32px !important;}" +
+    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(255,214,102,1)) drop-shadow(0 0 20px rgba(255,190,32,.9)) !important;width:34px !important;height:34px !important;}" +
     /* الوضع الفاتح: نقلب ألوان التطبيق كله لأبيض/فاتح مقروء */
     "body.halla59-light{--surface:rgba(248,244,234,.97) !important;--surface-solid:#F8F4EA !important;--surface-elev:#EEE7D8 !important;--input-bg:#FBF8F0 !important;--text:#1D2939 !important;--text-2:#344054 !important;--muted:#657184 !important;--gold-text:#76550F !important;--gold-bright:#8A6411 !important;--emerald-text:#12634B !important;--blue-text:#175C7A !important;--amber-text:#8A4B12 !important;--danger:#B42318 !important;--border:rgba(86,74,52,.20) !important;--border-strong:rgba(142,108,38,.30) !important;--shadow-lg:0 18px 44px rgba(48,39,23,.12) !important;color:#1D2939 !important;background:#EEE9DE !important}" +
     "body.halla59-light header{background:rgba(247,242,232,.96) !important;box-shadow:0 10px 30px rgba(70,58,36,.12) !important}" +

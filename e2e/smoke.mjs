@@ -256,7 +256,7 @@ try {
     });
     if (!sun.svg || !sun.circle || !sun.rays || sun.width < 20 || sun.height < 20) throw new Error("Sun SVG is missing, clipped or too small: " + JSON.stringify(sun));
     if (sun.fill.toUpperCase() !== "#FFFDF0" || sun.stroke.toUpperCase() !== "#FFF4B8" ||
-        !sun.filter.includes("20px") || sun.width < 30 || sun.height < 30) {
+        !sun.filter.includes("20px") || sun.width < 34 || sun.height < 34) {
       throw new Error("Sun icon brightness/size styles are not applied: " + JSON.stringify(sun));
     }
     await page.screenshot({ path: "halla-sun-theme.png", fullPage: false });
