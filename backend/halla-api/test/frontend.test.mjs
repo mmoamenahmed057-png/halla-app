@@ -84,3 +84,11 @@ test("cloud sync locks before its first network wait and always unlocks", () => 
   assert.match(source, /button\.disabled = true/);
   assert.match(source, /finally[\s\S]*syncBusy = false/);
 });
+
+test("light theme preserves section and component-specific colors", () => {
+  assert.ok(html.includes("body.halla59-light{--surface:rgba(255,255,255,.90)"));
+  assert.ok(html.includes("body.halla59-light .card{background:var(--surface)"));
+  assert.ok(!html.includes("body.halla59-light .card,body.halla59-light .panel,body.halla59-light .box,body.halla59-light section"));
+  assert.ok(html.includes("body.halla59-light .card-head.teal{"));
+  assert.ok(html.includes("body.halla59-light .card-head.gold{"));
+});
