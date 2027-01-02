@@ -1,0 +1,47 @@
+name: Halla interactive browser QA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "e2e/**"
+      - ".github/workflows/halla-browser-qa.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "e2e/**"
+      - ".github/workflows/halla-browser-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test dependencies
+        working-directory: e2e
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx --prefix e2e playwright install chromium
+      - name: Run interactive production checks
+        run: npm --prefix e2e test
+        env:
+          HALLA_URL: https://halla-app.pages.dev
+      - name: Upload QA report and screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: halla-browser-qa-report
+          path: |
+            e2e/halla-qa-report.json
+            e2e/halla-qa-final.png
+          if-no-files-found: ignore
