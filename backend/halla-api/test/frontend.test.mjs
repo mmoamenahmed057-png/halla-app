@@ -104,7 +104,9 @@ test("hotel city mapping separates the combined destination regions", () => {
   vm.runInNewContext(resolver[0] + "\nthis.resolve = resolveHallaHotelCity;", sandbox);
   assert.equal(sandbox.resolve("Tropitel Dahab Oasis", "دهب ونويبع وطابا"), "دهب");
   assert.equal(sandbox.resolve("Steigenberger Taba & Nelson Village", "دهب ونويبع وطابا"), "طابا");
-  assert.equal(sandbox.resolve("Retac Qunay", "دهب ونويبع وطابا"), "نويبع");
+  assert.equal(sandbox.resolve("Retac Qunay", "دهب ونويبع وطابا"), "دهب");
+  assert.equal(sandbox.resolve("Fiord Club Resort & Spa", "دهب ونويبع وطابا"), "نويبع");
+  assert.equal(sandbox.resolve("JAZ Elite Asteria", "الغردقة"), "سهل حشيش");
   assert.equal(sandbox.resolve("Pickalbatros Sands Port Ghalib", "مرسى علم والقصير"), "بورت غالب");
   assert.equal(sandbox.resolve("Creek El Gouna", "سهل حشيش والجونة"), "الجونة");
 });
