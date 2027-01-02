@@ -127,7 +127,7 @@ test("Gemini uses the server-side key and expected stable model ID", async () =>
     }
     if (url.includes("generativelanguage.googleapis.com")) {
       assert.equal(new Headers(init.headers).get("x-goog-api-key"), "gemini-test-secret");
-      assert.match(url, /models\/gemini-3\.8-flash:generateContent$/);
+      assert.match(url, /models\/gemini-3\.5-flash-lite:generateContent$/);
       return Response.json({
         candidates: [{ content: { parts: [{ text: "Hello from Gemini" }] } }],
         usageMetadata: { totalTokenCount: 12 },
@@ -143,7 +143,7 @@ test("Gemini uses the server-side key and expected stable model ID", async () =>
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.provider, "gemini");
-    assert.equal(body.model, "gemini-3.8-flash");
+    assert.equal(body.model, "gemini-3.5-flash-lite");
     assert.equal(body.text, "Hello from Gemini");
   });
 });
