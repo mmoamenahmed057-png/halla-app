@@ -8863,13 +8863,47 @@ document.addEventListener("change", function(e) {
 
   function appendMsg(role, htmlContent) {
     const log = document.getElementById("aiChatLog");
-    if (!log) return;
+    if (!log) return null;
     const div = document.createElement("div");
     div.className = "ai-msg " + role;
     div.innerHTML = htmlContent;
     log.appendChild(div);
     const body = log.parentElement;
     if (body) body.scrollTop = body.scrollHeight;
+    return div;
+  }
+
+  function buildLiveAiContext(question) {
+    const requestedCity = detectCity(question);
+    if (requestedCity && requestedCity !== state.filterCity) {
+      state.filterCity = requestedCity;
+      renderAll();
+    }
+    const candidates = HOTEL_MAP.filter(h =>
+      (state.corridor === "ALL" || h.line === state.corridor) &&
+      (state.filterCity === "ALL" || h.city === state.filterCity) &&
+      Boolean(findPriceRow(h.id, state.startDate, null))
+    ).slice(0, 40).map(h => ({
+      name: h.name, city: h.city, stars: h.stars, meal: h.meal,
+      room_types: h.rooms.slice(0, 4)
+    }));
+    const nights = state.mode === "package"
+      ? state.stops.reduce((sum, stop) => sum + (Number(stop.nights) || 0), 0)
+      : state.singleNights;
+    return [
+      "سياق التطبيق الحالي (محدّث، وهو المرجع الأعلى عند اختلافه مع الرسائل القديمة):",
+      "الخط: " + (state.corridor === "ALL" ? "كل الخطوط" : state.corridor),
+      "المدينة المختارة: " + (state.filterCity === "ALL" ? "كل مدن الخط" : state.filterCity),
+      "تاريخ الوصول: " + state.startDate,
+      "الليالي: " + nights + "، البالغون: " + state.adults + "، الأطفال: " + state.kids,
+      "الميزانية: " + (state.budget > 0 ? state.budget + " جنيه" : "غير محددة"),
+      "الفنادق المختارة حاليًا: " + state.stops.map(stop => HOTEL_MAP[stop.hId] ? HOTEL_MAP[stop.hId].name : "").filter(Boolean).join("، "),
+      "قائمة الفنادق المتاحة ضمن الخط والمدينة والتاريخ (لا تختر اسمًا خارجها): " + JSON.stringify(candidates),
+      "لا تخترع أسعارًا أو عمولات أو توافرًا أو سياسات. الأسعار والحسابات مصدرها محرك Halla فقط، ولا تذكر سعرًا من عندك.",
+      "أجب كمحادثة طبيعية مترابطة، واحتفظ بسياق الأسئلة السابقة. إذا رشحت فنادق، أعد أسماءها حرفيًا من القائمة فقط وبحد أقصى 3.",
+      "أعد JSON صالحًا فقط: { \"reply\": string, \"city\": string|null, \"recommendations\": string[] }.",
+      "city يكون اسمًا حرفيًا من قائمة الفنادق إذا طلب المستخدم مدينة بعينها، وإلا null. recommendations أسماء فنادق حرفية من القائمة."
+    ].join("\n");
   }
 
   function handleSend(q) {
@@ -8877,10 +8911,52 @@ document.addEventListener("change", function(e) {
     if (!text) return;
     updateContextBar();
     appendMsg("user", escAi(text));
-    const res = window.runHallaAiQuery(text);
-    appendMsg("bot", res.html);
+    const pending = appendMsg("bot", "<span aria-live=\"polite\">⏳ جاري التفكير والرد من نموذج الذكاء الاصطناعي...</span>");
     const inp = document.getElementById("inpAiQuery");
     if (inp) inp.value = "";
+    (async function () {
+      let result = { ok: false, error: "خدمة المحادثة غير جاهزة." };
+      try {
+        result = typeof window.hallaSendChatMessage === "function"
+          ? await window.hallaSendChatMessage(text, buildLiveAiContext(text))
+          : { ok: false, error: "خدمة المحادثة غير جاهزة." };
+      } catch (error) {
+        result = { ok: false, error: error && error.message ? error.message : "تعذر الاتصال بالمساعد." };
+      }
+      if (pending && pending.parentNode) pending.parentNode.removeChild(pending);
+      if (!result || !result.ok) {
+        const local = window.runHallaAiQuery(text);
+        appendMsg("bot", "<div><strong>⚠️ تعذر رد نموذج AI الخارجي:</strong> " + escAi(result && result.error ? result.error : "خطأ غير معروف") + "</div><div class=\"ai-why-line\">هذه ترشيحات محلية من محرك Halla وليست ردًا من نموذج AI.</div>" + (local && local.html ? local.html : ""));
+        return;
+      }
+      let parsed = null;
+      const raw = String(result.text || "").trim();
+      const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+      if (start >= 0 && end > start) {
+        try { parsed = JSON.parse(raw.slice(start, end + 1)); } catch (_) {}
+      }
+      const reply = parsed && typeof parsed.reply === "string" ? parsed.reply : raw;
+      const requestedCity = parsed && typeof parsed.city === "string" ? parsed.city : "";
+      if (requestedCity && getDestinationCitiesForCorridor(state.corridor).includes(requestedCity) && detectCity(text) === requestedCity) {
+        state.filterCity = requestedCity;
+        renderAll();
+        updateContextBar();
+      }
+      const recommendedNames = parsed && Array.isArray(parsed.recommendations) ? parsed.recommendations : [];
+      const recommended = recommendedNames.map(name => HOTEL_MAP.find(h => h.name === String(name))).filter(Boolean)
+        .filter(h => (state.corridor === "ALL" || h.line === state.corridor) && (state.filterCity === "ALL" || h.city === state.filterCity))
+        .filter((h, index, list) => list.findIndex(x => x.id === h.id) === index).slice(0, 3);
+      let cards = "";
+      if (recommended.length) {
+        cards = "<div class=\"ai-why-line\">تقدر تضيف أي ترشيح للحاسبة مباشرة:</div>" + recommended.map(h =>
+          "<div class=\"ai-rec-card\"><div><strong>" + escAi(h.name) + "</strong><div class=\"ai-rec-sub\">" + escAi(h.city) + " • " + h.stars + " نجوم • " + escAi(h.meal) + "</div></div><button type=\"button\" class=\"dh-fix-btn\" data-ai-pick=\"" + h.id + "\" data-ai-append=\"1\">＋ أضفه للباكيدج</button></div>"
+        ).join("");
+      }
+      const engines = Array.isArray(result.engines) && result.engines.length
+        ? "<div class=\"ai-rec-sub\">المحرك: " + escAi(result.engines.map(x => x.provider === "gemini" ? "Gemini" : x.provider === "openai" ? "OpenAI" : x.provider).join(" + ")) + "</div>"
+        : "";
+      appendMsg("bot", "<div style=\"white-space:pre-wrap;\">" + escAi(reply) + "</div>" + cards + engines);
+    })();
   }
 
   document.addEventListener("click", async function(e) {
@@ -8910,15 +8986,19 @@ document.addEventListener("change", function(e) {
     if (pick) {
       const idx = Number(pick.dataset.aiPick);
       if (typeof window.applyHotelToCalculator === "function") {
-        const res = window.applyHotelToCalculator(idx, { mode: "single", setCorridor: false });
+        const append = pick.dataset.aiAppend === "1";
+        const res = window.applyHotelToCalculator(idx, append
+          ? { mode: "package", appendToPackage: true, setCorridor: false, nights: 1 }
+          : { mode: "single", setCorridor: false });
         if (res) {
           updateContextBar();
-          document.getElementById("aiCopilotModal")?.classList.remove("open");
+          if (typeof showToast === "function") {
+            showToast(res.alreadySelected ? `${res.name} موجود بالفعل في الباكيدج` : (res.added ? `✓ تمت إضافة ${res.name} للباكيدج` : `⚡ تم تطبيق ${res.name}`));
+          }
           const stopsEl = document.getElementById("stopsContainer");
           if (stopsEl && typeof stopsEl.scrollIntoView === "function") {
             try { stopsEl.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {}
           }
-          if (typeof showToast === "function") showToast(`⚡ تم تطبيق ${res.name} (${res.region}) في الباكيدج`);
         }
       }
       return;
