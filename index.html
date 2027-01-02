@@ -11115,22 +11115,24 @@ renderLiveTransportStrip();
     }catch(_){}
     var cloud = { hotels: "—", prices: "—", staff: "—", invites: "—", log: "—" };
     try{
-      var h = await supaGet("hotels?select=id&limit=1");
-      // Use count via HEAD-like range header trick: fetch ids is heavy; use Prefer count
       var token = accessToken47();
+      // Never fall back to the anon role: cloud counts are available only to an active staff/admin session.
+      if (!token) throw new Error("A signed-in staff/admin session is required for cloud counts.");
       async function count47(table){
-        var headers = { "apikey": SUPA_KEY, "Prefer": "count=exact", "Range": "0-0" };
-        if (token) headers["Authorization"] = "Bearer " + token;
+        var headers = { "apikey": SUPA_KEY, "Authorization": "Bearer " + token, "Prefer": "count=exact", "Range": "0-0" };
         var r = await fetch(SUPA_URL + "/rest/v1/" + table + "?select=id", { headers: headers, cache: "no-store" });
+        if (!r.ok) return null;
         var cr = r.headers.get("content-range") || "";
         var mm = cr.match(/\/(\d+)$/);
         return mm ? Number(mm[1]) : null;
       }
-      var ch = await count47("hotels"); if (ch !== null) cloud.hotels = fmtNum(ch);
-      var cp = await count47("prices"); if (cp !== null) cloud.prices = fmtNum(cp);
-      var cs = await count47("staff"); if (cs !== null) cloud.staff = fmtNum(cs);
-      var ci = await count47("staff_invites"); if (ci !== null) cloud.invites = fmtNum(ci);
-      var cl = await count47("activity_log"); if (cl !== null) cloud.log = fmtNum(cl);
+      // Run the independent count requests together to avoid five serial network waits.
+      var counts = await Promise.all(["hotels","prices","staff","staff_invites","activity_log"].map(count47));
+      if (counts[0] !== null) cloud.hotels = fmtNum(counts[0]);
+      if (counts[1] !== null) cloud.prices = fmtNum(counts[1]);
+      if (counts[2] !== null) cloud.staff = fmtNum(counts[2]);
+      if (counts[3] !== null) cloud.invites = fmtNum(counts[3]);
+      if (counts[4] !== null) cloud.log = fmtNum(counts[4]);
     }catch(_){}
     var lastSync = "غير معروف";
     try{ lastSync = localStorage.getItem("halla_last_cloud_sync") || localStorage.getItem("halla_last_sync") || "لا يوجد تسجيل بعد — المزامنة من لوحة الأدمن بتسجّل هنا."; }catch(_){}
