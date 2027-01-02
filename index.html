@@ -3180,7 +3180,10 @@ const DB = {"lines":["خط الغردقة والبحر الأحمر","خط شر�
 const MAX_STOPS = 12;
 function resolveHallaHotelCity(name, region) {
   const n = String(name || "").toLowerCase();
-  if (region === "الغردقة") return /makadi/i.test(n) ? "مكادي باي" : "الغردقة";
+  if (region === "الغردقة") {
+    if (/makadi|stella gardens|stella beach|jaz aquaviva/i.test(n)) return "مكادي باي";
+    return "الغردقة";
+  }
   if (region === "مكادي وسوما باي") return /soma|ras soma|palm royale/i.test(n) ? "سوما باي" : "مكادي باي";
   if (region === "سهل حشيش والجونة") return /gouna|tawila/i.test(n) ? "الجونة" : "سهل حشيش";
   if (region === "مرسى علم والقصير") {
@@ -3943,6 +3946,7 @@ function renderCorridorPills() {
     btn.addEventListener("click", () => {
       state.corridor = btn.dataset.line;
       state.filterCity = "ALL";
+      hallaAiSearchState = { query: "", terms: [], stars: 0, city: "", unsupported: [], status: "idle", note: "" };
       // Auto-align stops cleanly when switching corridor!
       const validCities = getCitiesForCorridor(state.corridor);
       if (state.corridor !== "ALL" && validCities.length) {
@@ -4599,6 +4603,7 @@ document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () 
       const terms = Array.isArray(parsed.search_terms) ? parsed.search_terms.map(x => String(x || "").trim()).filter(Boolean).slice(0, 8) : [];
       const stars = [3,4,5].includes(Number(parsed.stars)) ? Number(parsed.stars) : 0;
       const city = getDestinationCitiesForCorridor(state.corridor).includes(String(parsed.city || "")) ? String(parsed.city) : "";
+      if (city) state.filterCity = city;
       const unsupported = Array.isArray(parsed.unsupported_terms) ? parsed.unsupported_terms.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5) : [];
       if (!terms.length && !stars && !city) throw new Error("لم أستطع استخراج مرشحات واضحة من الطلب.");
       hallaAiSearchState = { query, terms, stars, city, unsupported, status: "success", note: "تم تحويل طلبك إلى مرشحات بحث قابلة للتحقق من بيانات Halla." + (result.engines && result.engines.length ? " الخبراء المشاركون: " + result.engines.map(x => x.provider === "gemini" ? "Gemini" : x.provider === "openai" ? "OpenAI" : x.provider).join(" + ") + "." + (result.engines.length === 1 && result.engines[0].provider === "gemini" ? " OpenAI غير مهيأ حاليًا؛ التحليل تم عبر Gemini فقط." : "") : "") };
@@ -6460,7 +6465,7 @@ function buildCompletePackageForHotel(hid, preferBudget) {
     hid,
     name: hObj[0],
     corridor: hObj[1],
-    city: hObj[2],
+    city: resolveHallaHotelCity(hObj[0], hObj[2]),
     stars: hObj[3],
     board: pr.meal || hObj[4],
     nights,
@@ -6491,10 +6496,9 @@ function buildStepped5kPackages() {
     const hObj = DB.hotels[hid];
     if (cmpTab === "favs") {
       if (!favs.has(hid)) continue;
-    } else if (state.filterCity && state.filterCity !== "ALL" && hObj[2] !== state.filterCity) {
-      continue;
-    } else if (state.corridor && state.corridor !== "ALL" && hObj[1] !== state.corridor) {
-      continue;
+    } else {
+      if (state.filterCity && state.filterCity !== "ALL" && resolveHallaHotelCity(hObj[0], hObj[2]) !== state.filterCity) continue;
+      if (state.corridor && state.corridor !== "ALL" && hObj[1] !== state.corridor) continue;
     }
     if (state.validOnly && typeof window.isHotelValidOnDate === "function" && !window.isHotelValidOnDate(hid, state.startDate)) continue;
     const pkg = buildCompletePackageForHotel(hid, 0);
@@ -6743,11 +6747,8 @@ function renderSmartAssist() {
   const allPkgs = [];
   for (let hid = 0; hid < DB.hotels.length; hid++) {
     const hObj = DB.hotels[hid];
-    if (state.filterCity && state.filterCity !== "ALL") {
-      if (hObj[2] !== state.filterCity) continue;
-    } else if (state.corridor && state.corridor !== "ALL") {
-      if (hObj[1] !== state.corridor) continue;
-    }
+    if (state.filterCity && state.filterCity !== "ALL" && resolveHallaHotelCity(hObj[0], hObj[2]) !== state.filterCity) continue;
+    if (state.corridor && state.corridor !== "ALL" && hObj[1] !== state.corridor) continue;
     const pkg = buildCompletePackageForHotel(hid, budget);
     if (pkg && pkg.total > 0) allPkgs.push(pkg);
   }
