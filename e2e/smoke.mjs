@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 
+// V59 QA: modal-open latency is measured separately from the deferred price calculation.
 const baseURL = process.env.HALLA_URL || "https://halla-app.pages.dev";
 const failures = [];
 const passes = [];
