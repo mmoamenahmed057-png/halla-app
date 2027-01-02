@@ -10588,9 +10588,22 @@ renderLiveTransportStrip();
     var messages = hallaAiChatHistory.slice(-8).concat([{role:"user",content:content}]);
     var result = await requestExternalAi(messages,"ensemble");
     if (result && result.ok && typeof result.text === "string") {
+      var historyReply = result.text;
+      var responseParts = Array.isArray(result.experts) ? result.experts.map(function (expert) { return expert && expert.text; }).filter(Boolean) : [];
+      responseParts.push(result.text);
+      for (var i = 0; i < responseParts.length; i++) {
+        var rawReply = String(responseParts[i] || "");
+        var start = rawReply.indexOf("{"), end = rawReply.lastIndexOf("}");
+        if (start >= 0 && end > start) {
+          try {
+            var parsedReply = JSON.parse(rawReply.slice(start, end + 1));
+            if (parsedReply && typeof parsedReply.reply === "string") { historyReply = parsedReply.reply; break; }
+          } catch (_) {}
+        }
+      }
       hallaAiChatHistory = hallaAiChatHistory.concat([
         {role:"user",content:cleanQuestion},
-        {role:"assistant",content:result.text}
+        {role:"assistant",content:historyReply}
       ]).slice(-10);
     }
     return result;
