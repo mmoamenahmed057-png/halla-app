@@ -68,6 +68,19 @@ test("existing authentication and cloud sync guards remain present", () => {
   assert.match(html, /addEventListener\("error"/);
 });
 
+test("admin panel requires sign-in and reveals management tools only to admins", () => {
+  assert.match(html, /id="adminLockView" class="v43-auth-shell"/);
+  assert.match(html, /id="hallaAuthEmail"/);
+  assert.match(html, /id="hallaAuthPassword"/);
+  assert.match(html, /id="btnAdminUnlock"/);
+  assert.match(html, /id="btnForgotPassword"/);
+  assert.match(html, /id="hallaRecoveryPanel"/);
+  assert.doesNotMatch(html, /لوحة الأدمن بدون شاشة دخول/);
+  assert.match(html, /if \(lock\) lock\.style\.display = role \? "none" : "block";/);
+  assert.match(html, /if \(open\) open\.style\.display = role === "admin" \? "block" : "none";/);
+  assert.match(html, /if \(staff\) staff\.style\.display = role === "staff" \? "block" : "none";/);
+});
+
 test("frontend source stays within the 1.15 MB maintenance budget", () => {
   assert.ok(Buffer.byteLength(html, "utf8") < 1_150_000, "unexpected frontend bundle growth");
 });
