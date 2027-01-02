@@ -3006,8 +3006,38 @@ body {
     </div>
     <div class="modal-body" style="max-height:72vh;overflow-y:auto;">
       <div id="adminAccessNotice" role="status" style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.28);border-radius:12px;padding:12px;margin-bottom:12px;color:#E0F2FE;font-size:12px;line-height:1.8;">
-  <strong>لوحة الأدمن بدون شاشة دخول</strong><br>
-  تقدر تفتح اللوحة وتراجع حالتها. حفظ البيانات ومزامنتها يظلان محميين، ولا ينفذهما إلا حساب أدمن موثّق من الخادم.
+  الوصول إلى أدوات الإدارة محمي بتسجيل دخول Supabase والتحقق من دور الأدمن من الخادم. لا تُعرض أدوات الإدارة قبل نجاح التحقق.
+</div>
+<div id="adminLockView" class="v43-auth-shell" style="margin-bottom:14px;">
+  <div class="v43-auth-top">
+    <div class="v43-auth-mark" aria-hidden="true">🔐</div>
+    <div>
+      <div style="font-weight:900;color:#F4D57A;font-size:15px;">تسجيل دخول الأدمن</div>
+      <div class="v43-auth-sub">دخول آمن لحساب مالك ومدير Halla</div>
+    </div>
+  </div>
+  <div class="v43-auth-flow" aria-label="خطوات التحقق">
+    <span><b>1</b> تسجيل الدخول</span><span><b>2</b> التحقق من الحساب</span><span><b>3</b> فتح صلاحيات الإدارة</span>
+  </div>
+  <div class="v43-auth-form">
+    <label for="hallaAuthEmail" style="font-size:12px;font-weight:800;color:#CBD5E1;">البريد الإلكتروني</label>
+    <input type="email" class="pro-inp" id="hallaAuthEmail" placeholder="البريد الإلكتروني لحساب الأدمن" autocomplete="username" inputmode="email" dir="ltr" style="width:100%;min-height:44px;">
+    <label for="hallaAuthPassword" style="font-size:12px;font-weight:800;color:#CBD5E1;">كلمة المرور</label>
+    <div style="display:flex;gap:7px;align-items:center;">
+      <input type="password" class="pro-inp" id="hallaAuthPassword" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr" style="width:100%;min-height:44px;flex:1;">
+      <button type="button" class="btn btn-outline btn-sm" id="btnToggleAdminPassword" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+    </div>
+    <button type="button" class="btn btn-gold v43-auth-submit" id="btnAdminUnlock">دخول آمن</button>
+    <button type="button" class="btn btn-glass btn-sm" id="btnForgotPassword">نسيت كلمة المرور؟ إرسال رابط استعادة</button>
+    <div id="hallaRecoveryPanel" style="display:none;padding:12px;border:1px solid rgba(212,175,55,.28);border-radius:12px;background:rgba(212,175,55,.06);">
+      <div style="font-size:12px;font-weight:800;color:#F4D57A;margin-bottom:8px;">تعيين كلمة مرور جديدة</div>
+      <input type="password" class="pro-inp" id="hallaNewPassword" placeholder="كلمة المرور الجديدة — 8 أحرف على الأقل" autocomplete="new-password" dir="ltr" style="width:100%;margin-bottom:7px;">
+      <input type="password" class="pro-inp" id="hallaNewPasswordConfirm" placeholder="تأكيد كلمة المرور الجديدة" autocomplete="new-password" dir="ltr" style="width:100%;margin-bottom:8px;">
+      <button type="button" class="btn btn-gold btn-sm" id="btnSaveNewPassword">حفظ كلمة المرور الجديدة</button>
+    </div>
+    <div id="hallaAuthStatus" role="status" aria-live="polite" style="min-height:20px;font-size:11.5px;line-height:1.7;color:#86efac;"></div>
+    <div class="v43-login-footnote">لن تظهر لوحة الإدارة إلا بعد نجاح تسجيل الدخول والتحقق من صلاحية الأدمن. حساب الموظف لا يحصل على صلاحيات الإدارة.</div>
+  </div>
 </div>
 <div id="staffReadOnlyView" style="display:none;">
         <div style="font-weight:800;color:#86efac;font-size:13px;margin-bottom:6px;">تم تسجيل الدخول كموظف — صلاحيات قراءة فقط</div>
@@ -3020,7 +3050,7 @@ body {
         </div>
       </div>
 
-      <div id="adminUnlockedView">
+      <div id="adminUnlockedView" style="display:none;">
         <div style="background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.28);border-radius:12px;padding:12px;margin-bottom:12px;">
           <div style="font-weight:800;color:#F4D57A;font-size:12.5px;margin-bottom:5px;">👥 إدارة انضمام الموظفين</div>
           <div style="font-size:11px;color:rgba(255,255,255,.72);line-height:1.7;margin-bottom:7px;">أنشئ أو غيّر كود الشركة. تغيير الكود لا يحذف الموظفين الحاليين ولا يعطّل حساباتهم.</div>
@@ -6886,22 +6916,24 @@ if (typeof renderAll === "function") {
 let adminUnlocked = false;
 function syncAdminView() {
   const role = window.hallaCloudRole || "";
+  const lock = document.getElementById("adminLockView");
   const open = document.getElementById("adminUnlockedView");
   const staff = document.getElementById("staffReadOnlyView");
-  if (open) open.style.display = "block";
-  if (staff) staff.style.display = "none";
+  if (lock) lock.style.display = role ? "none" : "block";
+  if (open) open.style.display = role === "admin" ? "block" : "none";
+  if (staff) staff.style.display = role === "staff" ? "block" : "none";
   adminUnlocked = role === "admin";
   window._dhConsoleUnlocked = role === "admin";
   const adminTab = document.querySelector("#dhNavTabs .dh-admin-tab");
-  if (adminTab) adminTab.style.display = "";
+  if (adminTab) adminTab.style.display = role === "admin" ? "" : "none";
   const syncButton = document.getElementById("btnHallaSyncAdditions");
-  if (syncButton && role !== "admin") syncButton.disabled = true;
+  if (syncButton) syncButton.disabled = role !== "admin";
   const codeButton = document.getElementById("btnSetCompanyJoinCode");
-  if (codeButton && role !== "admin") codeButton.disabled = true;
+  if (codeButton) codeButton.disabled = role !== "admin";
   const codeInput = document.getElementById("hallaCompanyJoinCode");
-  if (codeInput && role !== "admin") codeInput.disabled = true;
+  if (codeInput) codeInput.disabled = role !== "admin";
   const status = document.getElementById("hallaCloudStatus");
-  if (status && !role) status.textContent = "وضع عرض فقط: عمليات الحفظ والمزامنة السحابية محمية وتتطلب أدمن موثّق.";
+  if (status && !role) status.textContent = "سجّل الدخول بحساب الأدمن لعرض أدوات الإدارة. تظل عمليات الحفظ والمزامنة محمية من الخادم.";
 }
 
 document.getElementById("btnAdminModal")?.addEventListener("click", () => {
