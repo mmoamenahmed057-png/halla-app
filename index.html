@@ -8650,7 +8650,7 @@ document.addEventListener("change", function(e) {
         ${pct > 0 ? `<div class="ai-fit-bar"><div class="ai-fit-fill" style="width:${pct}%"></div></div><div class="ai-rec-sub" style="margin-top:2px;">نسبة ملاءمة الميزانية: <strong>${pct}%</strong></div>` : ""}
       </div>
       <div class="ai-tier-actions">
-        <button type="button" class="dh-fix-btn" data-ai-pick="${h.idx}">⚡ اختاره للباكيدج</button>
+        <button type="button" class="dh-fix-btn" data-ai-pick="${h.idx}" data-ai-append="1">⚡ أضفه للباكيدج</button>
         <button type="button" class="dh-fix-btn" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.45);color:#6EE7B7;" data-ai-copy="${encodeURIComponent(pitchTxt)}">📲 نسخ للعميل</button>
       </div>
     </div>`;
@@ -8909,20 +8909,24 @@ document.addEventListener("change", function(e) {
   function handleSend(q) {
     const text = String(q || "").trim();
     if (!text) return;
+    const liveContext = buildLiveAiContext(text);
     updateContextBar();
     appendMsg("user", escAi(text));
     const pending = appendMsg("bot", "<span aria-live=\"polite\">⏳ جاري التفكير والرد من نموذج الذكاء الاصطناعي...</span>");
     const inp = document.getElementById("inpAiQuery");
+    const sendButton = document.getElementById("btnSendAiQuery");
     if (inp) inp.value = "";
+    if (sendButton) sendButton.disabled = true;
     (async function () {
       let result = { ok: false, error: "خدمة المحادثة غير جاهزة." };
       try {
         result = typeof window.hallaSendChatMessage === "function"
-          ? await window.hallaSendChatMessage(text, buildLiveAiContext(text))
+          ? await window.hallaSendChatMessage(text, liveContext)
           : { ok: false, error: "خدمة المحادثة غير جاهزة." };
       } catch (error) {
         result = { ok: false, error: error && error.message ? error.message : "تعذر الاتصال بالمساعد." };
       }
+      if (sendButton) sendButton.disabled = false;
       if (pending && pending.parentNode) pending.parentNode.removeChild(pending);
       if (!result || !result.ok) {
         const local = window.runHallaAiQuery(text);
@@ -8931,9 +8935,12 @@ document.addEventListener("change", function(e) {
       }
       let parsed = null;
       const raw = String(result.text || "").trim();
-      const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
-      if (start >= 0 && end > start) {
-        try { parsed = JSON.parse(raw.slice(start, end + 1)); } catch (_) {}
+      const responseCandidates = (Array.isArray(result.experts) ? result.experts.map(expert => expert && expert.text).filter(Boolean) : []).concat([raw]);
+      for (const candidate of responseCandidates) {
+        const start = String(candidate).indexOf("{"), end = String(candidate).lastIndexOf("}");
+        if (start >= 0 && end > start) {
+          try { parsed = JSON.parse(String(candidate).slice(start, end + 1)); if (parsed && typeof parsed === "object") break; } catch (_) {}
+        }
       }
       const reply = parsed && typeof parsed.reply === "string" ? parsed.reply : raw;
       const requestedCity = parsed && typeof parsed.city === "string" ? parsed.city : "";
