@@ -1,0 +1,40 @@
+name: Inspect Halla V59 archive
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'halla-v59.zip'
+      - '.github/workflows/inspect-v59.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect V59
+        run: |
+          set -euo pipefail
+          test -f halla-v59.zip
+          unzip -t halla-v59.zip
+          mkdir -p /tmp/v59
+          unzip -o halla-v59.zip -d /tmp/v59
+          test -f /tmp/v59/index.html
+          echo "=== FILES ==="
+          find /tmp/v59 -maxdepth 3 -type f -printf '%p %s bytes\n'
+          echo "=== VERSION MARKERS ==="
+          grep -Eo 'Halla[^<]{0,80}V[0-9]+(\.[0-9]+)?|V[0-9]+(\.[0-9]+)?' /tmp/v59/index.html | head -30 || true
+          echo "=== INTEGRATION MARKERS ==="
+          for token in 'supabase' 'HALLA_API' 'halla-api.mmoamenahmed057.workers.dev' 'createClient' 'commission' 'prices'; do
+            if grep -qi "$token" /tmp/v59/index.html; then echo "$token: present"; else echo "$token: absent"; fi
+          done
+          echo "=== HTML SIZE ==="
+          wc -c /tmp/v59/index.html
+          cp /tmp/v59/index.html ./v59-inspection-index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: halla-v59-inspection
+          path: v59-inspection-index.html
+          retention-days: 3
