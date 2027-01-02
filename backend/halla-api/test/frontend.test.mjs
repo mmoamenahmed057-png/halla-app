@@ -75,7 +75,7 @@ test("frontend source stays within the 1.15 MB maintenance budget", () => {
 test("cloud sync locks before its first network wait and always unlocks", () => {
   const start = html.indexOf("async function syncAdditions()");
   assert.ok(start >= 0, "syncAdditions should exist");
-  const end = html.indexOf("\\n  }", start);
+  const end = html.indexOf("\n  }", start);
   assert.ok(end > start, "syncAdditions should have a closing boundary");
   const source = html.slice(start, end);
   const lock = source.indexOf("syncBusy = true");
