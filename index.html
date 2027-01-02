@@ -8911,10 +8911,12 @@ document.addEventListener("change", function(e) {
     ].join("\n");
   }
 
+  let hallaCopilotBusy = false;
   function handleSend(q) {
     const text = String(q || "").trim();
-    if (!text) return;
+    if (!text || hallaCopilotBusy) return;
     const liveContext = buildLiveAiContext(text);
+    hallaCopilotBusy = true;
     updateContextBar();
     appendMsg("user", escAi(text));
     const pending = appendMsg("bot", "<span aria-live=\"polite\">⏳ جاري التفكير والرد من نموذج الذكاء الاصطناعي...</span>");
@@ -8931,6 +8933,7 @@ document.addEventListener("change", function(e) {
       } catch (error) {
         result = { ok: false, error: error && error.message ? error.message : "تعذر الاتصال بالمساعد." };
       }
+      hallaCopilotBusy = false;
       if (sendButton) sendButton.disabled = false;
       if (pending && pending.parentNode) pending.parentNode.removeChild(pending);
       if (!result || !result.ok) {
@@ -9002,6 +9005,10 @@ document.addEventListener("change", function(e) {
         const res = window.applyHotelToCalculator(idx, append
           ? { mode: "package", appendToPackage: true, setCorridor: false, nights: 1 }
           : { mode: "single", setCorridor: false });
+        if (!res) {
+          if (append && typeof showToast === "function") showToast("وصلت الباكيدج للحد الأقصى من الفنادق. احذف محطة أولًا ثم أضف الترشيح.");
+          return;
+        }
         if (res) {
           updateContextBar();
           if (typeof showToast === "function") {
