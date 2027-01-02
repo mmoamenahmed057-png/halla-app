@@ -1,0 +1,20 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const indexPath = path.resolve(here, "..", "index.html");
+const html = fs.readFileSync(indexPath);
+const server = http.createServer((req, res) => {
+  if (req.url === "/" || req.url === "/index.html") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    res.end(html);
+    return;
+  }
+  res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+  res.end("Not found");
+});
+server.listen(4173, "0.0.0.0", () => {
+  console.log("Halla candidate preview listening on http://127.0.0.1:4173/");
+});
