@@ -3182,6 +3182,7 @@ function resolveHallaHotelCity(name, region) {
   const n = String(name || "").toLowerCase();
   if (region === "الغردقة") {
     if (/makadi|stella gardens|stella beach|jaz aquaviva/i.test(n)) return "مكادي باي";
+    if (/jaz elite asteria|ras soma/i.test(n)) return "سوما باي";
     return "الغردقة";
   }
   if (region === "مكادي وسوما باي") return /soma|ras soma|palm royale/i.test(n) ? "سوما باي" : "مكادي باي";
@@ -8428,7 +8429,7 @@ document.addEventListener("change", function(e) {
       "نويبع": ["نويبع", "nweiba", "nuweiba"],
       "طابا": ["taba"],
       "الغردقة": ["غردقة", "hurghada"],
-      "مكادي باي": ["مكادي", "makadi"],
+      "مكادي باي": ["مكادي", "makadi", "makadi bay"],
       "سوما باي": ["سوما", "soma bay"],
       "سهل حشيش": ["سهل حشيش", "sahl hasheesh"],
       "الجونة": ["جونة", "gouna", "el gouna"],
@@ -8448,13 +8449,13 @@ document.addEventListener("change", function(e) {
       "الفيوم": ["الفيوم", "fayoum"],
       "بورسعيد": ["بورسعيد", "port said"]
     };
+    const matched = [];
     for (const city of cities) {
       const key = normalizeHallaSearchText(city);
-      if (key && text.includes(key)) return city;
       const list = aliases[city] || [];
-      if (list.some(alias => text.includes(normalizeHallaSearchText(alias)))) return city;
+      if ((key && text.includes(key)) || list.some(alias => text.includes(normalizeHallaSearchText(alias)))) matched.push(city);
     }
-    return "";
+    return matched.length === 1 ? matched[0] : "";
   }
 
   function detectRegion(q) {
@@ -8715,6 +8716,7 @@ document.addEventListener("change", function(e) {
         name: String(h[0] || ""),
         region: String(h[2] || ""),
         city: HOTEL_MAP[idx] ? HOTEL_MAP[idx].city : String(h[2] || ""),
+        line: HOTEL_MAP[idx] ? HOTEL_MAP[idx].line : "",
         stars: Number(h[3] || 0),
         board: String(h[4] || ""),
         pol: String(h[6] || ""),
@@ -8723,6 +8725,7 @@ document.addEventListener("change", function(e) {
       };
     }).filter(x => x.nightly > 0 && (!state.validOnly || (typeof window.isHotelValidOnDate !== "function" || window.isHotelValidOnDate(x.idx, state.startDate))));
 
+    if (state.corridor !== "ALL") pool = pool.filter(x => x.line === state.corridor);
     if (selectedCity) {
       pool = pool.filter(x => x.city === selectedCity);
     } else if (reg) {
@@ -9188,7 +9191,7 @@ window.exportQuoteCardPng = function() {
     ctx.fillText(cardTitle, 540, 330);
     ctx.fillStyle = "#FDE68A";
     ctx.font = "700 32px sans-serif";
-    ctx.fillText(`${hObj[2]}  •  ${stars}`, 540, 385);
+    ctx.fillText(`${resolveHallaHotelCity(hObj[0], hObj[2])}  •  ${stars}`, 540, 385);
 
     // Info lines
     const rows = [
