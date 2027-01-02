@@ -373,7 +373,7 @@ test("AI council uses the configured Gemini brain when OpenAI is not configured"
     if (url.endsWith("/auth/v1/user") || url.includes("/rest/v1/admins?") || url.includes("/rest/v1/staff?")) return membershipMock(url);
     if (url.includes("generativelanguage.googleapis.com")) {
       assert.equal(new Headers(init.headers).get("x-goog-api-key"), "gemini-test-secret");
-      return Response.json({ candidates: [{ content: { parts: [{ text: "{\\"search_terms\\":[\\"الغردقة\\"],\\"stars\\":5,\\"region\\":\\"الغردقة\\",\\"unsupported_terms\\":[]}" }] } }] });
+      return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ search_terms: ["الغردقة"], stars: 5, region: "الغردقة", unsupported_terms: [] }) }] } }] });
     }
     throw new Error("Unexpected request: " + url);
   }, async () => {
