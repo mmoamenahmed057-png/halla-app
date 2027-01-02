@@ -6428,6 +6428,9 @@ function findBestPackageForBudget() {
 }
 
 let lastSalesPitchText = "";
+let smartAssistAiKey = "";
+let smartAssistAiPrompt = "";
+let smartAssistAiState = { key: "", status: "idle", text: "", error: "" };
 window.copySmartSalesPitch = function() {
   if (lastSalesPitchText && typeof copyText === "function") {
     copyText(lastSalesPitchText);
@@ -6490,6 +6493,43 @@ function renderSmartAssist() {
         ? (allPkgs.filter(p => p.hid !== best.hid && p.total > best.total && p.total <= Math.max(budget, best.total) * 1.25 && p.stars >= best.stars).sort((a, b) => a.total - b.total)[0] || null)
         : (allPkgs.slice().filter(p => p.hid !== best.hid).sort((a, b) => (b.stars - a.stars) || (b.total - a.total))[0] || null))
     : null;
+
+  // AI only writes the sales explanation. Halla's local calculator remains the source of truth.
+  const aiPackageData = p => p ? {
+    hotel: String(p.name || ""),
+    city: String(p.city || ""),
+    stars: Number(p.stars) || 0,
+    board: String(p.board || ""),
+    nights: Number(p.nights) || 0,
+    room: String(p.roomLabel || ""),
+    transport: Number(p.busCost) > 0
+      ? { brand: String(p.busBrand || ""), direction: p.busDir === 1 ? "ذهاب فقط" : "ذهاب وعودة" }
+      : (p.busAvailable ? "لم تُضف انتقالات" : "غير متاح لهذا الخط"),
+    trips: Array.isArray(p.trips) ? p.trips.map(t => String(t.name || "")) : []
+  } : null;
+  const aiContext = {
+    region: activeRegionLabel,
+    budgetDefined: hasBudget,
+    budgetFit: best && hasBudget ? best.total <= budget : null,
+    adults: adults,
+    children: kids,
+    startDate: String(state.startDate || ""),
+    mainRecommendation: aiPackageData(best),
+    economyAlternative: aiPackageData(saver),
+    upgradeOption: aiPackageData(upsell)
+  };
+  smartAssistAiKey = JSON.stringify(aiContext);
+  smartAssistAiPrompt = [
+    "أنت مستشار مبيعات سياحية داخل تطبيق Halla.",
+    "حلّل المرشح الأساسي والبديل الاقتصادي وخيار الترقية اعتمادًا على بيانات Halla المرفقة فقط.",
+    "اكتب بالعربية المصرية الواضحة 3 إلى 5 جمل قصيرة وعملية تساعد موظف المبيعات على عرض الترشيح وإقناع العميل.",
+    "لا تغيّر اختيار Halla الأساسي، ولا تعِد ترتيب الفنادق، ولا تحسب أي أسعار.",
+    "ممنوع ذكر أي أسعار أو مبالغ أو خصومات؛ الحسابات والأسعار المعروضة في Halla هي المرجع النهائي.",
+    "لا تخترع مزايا فندق أو سياسة أطفال أو إتاحة أو موقعًا أو خدمة غير موجودة صراحةً في البيانات.",
+    "لا تقل إن الاختيار داخل الميزانية إلا إذا كانت budgetFit تساوي true. وإذا لم توجد ميزانية، لا تفترض ميزانية.",
+    "بيانات المرشحين المحسوبة من Halla:",
+    JSON.stringify(aiContext)
+  ].join("\n");
 
   const tips = [];
 
@@ -6580,12 +6620,59 @@ function renderSmartAssist() {
     }
   }
 
-  box.innerHTML = `<div style="font-weight:800;color:#86efac;margin-bottom:4px;">💡 مساعد البيع الذكي — دماغ السيلز (ترشيح + توفير + Upsell + رسالة إغلاق جاهزة)</div>` + tips.join("");
+  const aiState = smartAssistAiState.key === smartAssistAiKey ? smartAssistAiState : null;
+  const aiOutput = aiState && aiState.status === "success"
+    ? escOnline(aiState.text)
+    : aiState && aiState.status === "error"
+      ? "⚠️ " + escOnline(aiState.error)
+      : aiState && aiState.status === "loading"
+        ? "⏳ جاري إعداد الصياغة..."
+        : "الترشيح والحسابات ثابتة من Halla؛ الذكاء الاصطناعي سيحسّن طريقة عرضها فقط.";
+  const aiButtonLabel = aiState && aiState.status === "loading"
+    ? "⏳ جاري العمل..."
+    : aiState && aiState.status === "success"
+      ? "↻ إعادة صياغة الاقتراح"
+      : aiState && aiState.status === "error"
+        ? "إعادة المحاولة"
+        : "✨ صياغة الاقتراح بالذكاء الاصطناعي";
+  const aiPanel = `
+    <div style="background:rgba(59,130,246,.09);border:1px solid rgba(96,165,250,.32);border-radius:12px;padding:11px 12px;margin-top:10px;">
+      <div style="font-weight:800;color:#bfdbfe;margin-bottom:5px;">🤖 تحسين الاقتراح بالذكاء الاصطناعي</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Gemini يصيغ طريقة عرض الترشيح والبدائل من بيانات Halla فقط، ولا يغيّر أي سعر أو حساب.</div>
+      <button type="button" class="btn btn-glass btn-sm" id="btnSmartAssistAi" ${!best || (aiState && aiState.status === "loading") ? "disabled" : ""}>${aiButtonLabel}</button>
+      <div id="smartAssistAiResult" aria-live="polite" style="white-space:pre-wrap;line-height:1.7;margin-top:8px;font-size:12.5px;color:#e2e8f0;">${aiOutput}</div>
+    </div>`;
+  box.innerHTML = `<div style="font-weight:800;color:#86efac;margin-bottom:4px;">💡 مساعد البيع الذكي — دماغ السيلز (ترشيح + توفير + Upsell + رسالة إغلاق جاهزة)</div>` + tips.join("") + aiPanel;
   box.classList.add("open");
 }
 
 document.getElementById("btnSmartAssistToggle")?.addEventListener("click", () => {
   smartAssistOn = !smartAssistOn;
+  renderSmartAssist();
+});
+
+document.addEventListener("click", async event => {
+  const trigger = event.target && event.target.closest ? event.target.closest("#btnSmartAssistAi") : null;
+  if (!trigger) return;
+  event.preventDefault();
+  const requestKey = smartAssistAiKey;
+  const prompt = smartAssistAiPrompt;
+  if (!requestKey || !prompt) return;
+
+  smartAssistAiState = { key: requestKey, status: "loading", text: "", error: "" };
+  renderSmartAssist();
+
+  if (typeof window.hallaRequestAiText !== "function") {
+    smartAssistAiState = { key: requestKey, status: "error", text: "", error: "خدمة AI لم تكتمل تهيئتها في هذه النسخة. حدّث الصفحة وحاول مرة أخرى." };
+    renderSmartAssist();
+    return;
+  }
+
+  const result = await window.hallaRequestAiText(prompt);
+  if (smartAssistAiKey !== requestKey) return; // Ignore a response for an older search.
+  smartAssistAiState = result && result.ok && result.text
+    ? { key: requestKey, status: "success", text: result.text, error: "" }
+    : { key: requestKey, status: "error", text: "", error: result && result.error ? result.error : "لم يصل رد من نموذج الذكاء الاصطناعي." };
   renderSmartAssist();
 });
 
@@ -9987,27 +10074,22 @@ renderLiveTransportStrip();
 
   /* ---------- 2) AI copilot: never-silent local answers + external model when enabled ---------- */
   var aiHealthCache=null;
+  var aiHealthCacheAt=0;
   async function getAiHealth(){
-    if(aiHealthCache) return aiHealthCache;
+    if(aiHealthCache && Date.now()-aiHealthCacheAt<15000) return aiHealthCache;
     try{
       var r=await fetch(API+"/api/health",{cache:"no-store"});
       aiHealthCache=await r.json();
-    }catch(e){ aiHealthCache={ok:false}; }
+      aiHealthCacheAt=Date.now();
+    }catch(e){ aiHealthCache={ok:false}; aiHealthCacheAt=Date.now(); }
     return aiHealthCache;
   }
   function findAccessToken(){
     try{
-      for(var i=0;i<localStorage.length;i++){
-        var k=localStorage.key(i); if(!k) continue;
-        try{
-          var v=JSON.parse(localStorage.getItem(k)||"null");
-          if(v && typeof v==="object"){
-            if(typeof v.access_token==="string") return v.access_token;
-            if(v.currentSession && typeof v.currentSession.access_token==="string") return v.currentSession.access_token;
-            if(v.session && typeof v.session.access_token==="string") return v.session.access_token;
-          }
-        }catch(_){}
-      }
+      var v=JSON.parse(localStorage.getItem("halla_supabase_auth_premium_v43")||"null");
+      if(v && typeof v.access_token==="string") return v.access_token;
+      if(v && v.currentSession && typeof v.currentSession.access_token==="string") return v.currentSession.access_token;
+      if(v && v.session && typeof v.session.access_token==="string") return v.session.access_token;
     }catch(_){}
     return "";
   }
@@ -10020,17 +10102,44 @@ renderLiveTransportStrip();
     log.appendChild(d);
     try{ log.scrollTop=log.scrollHeight; }catch(_){}
   }
-  async function tryExternalAi(question){
-    if(!question) return;
+  function appendAiStatusMsg(message){
+    var log=document.querySelector("#aiCopilotModal .ai-chat-log");
+    if(!log) return;
+    var d=document.createElement("div");
+    d.className="ai-msg bot";
+    d.innerHTML="<div><strong>⚠️ حالة نموذج AI:</strong></div><div>"+escHtml(message)+"</div>";
+    log.appendChild(d);
+    try{ log.scrollTop=log.scrollHeight; }catch(_){}
+  }
+  async function requestExternalAi(question){
+    if(!question) return {ok:false,error:"اكتب المطلوب أولًا."};
     var h=await getAiHealth();
-    if(!h || !h.ok || !h.aiEnabled) return;
+    if(!h || !h.ok) return {ok:false,error:"تعذر الاتصال بخادم Halla للتحقق من حالة AI."};
+    if(!h.aiEnabled) return {ok:false,error:"مساعد AI الخارجي غير مفعّل حاليًا على الخادم."};
+    if(!h.geminiConfigured && !h.openaiConfigured) return {ok:false,error:"لم يتم إعداد مفتاح لمزود AI على الخادم."};
     var token=findAccessToken();
-    if(!token) return;
+    if(!token) return {ok:false,error:"سجّل الدخول بحساب Halla أولًا لاستخدام AI الخارجي."};
     try{
-      var r=await fetch(API+"/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({provider:(h.geminiConfigured?"gemini":"openai"),messages:[{role:"user",content:question}]})});
+      var r=await fetch(API+"/api/ai/chat",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({provider:(h.geminiConfigured?"gemini":"openai"),messages:[{role:"user",content:question}]}),
+        cache:"no-store"
+      });
       var j=await r.json().catch(function(){return {};});
-      if(r.ok && j && j.text){ appendAiExternalMsg(j.text); }
-    }catch(_){}
+      if(!r.ok) return {ok:false,error:j && j.error ? j.error : "فشل طلب AI (HTTP "+r.status+")."};
+      if(!j || typeof j.text!=="string" || !j.text.trim()) return {ok:false,error:"الخادم لم يرجع نصًا صالحًا من نموذج AI."};
+      return {ok:true,text:j.text.trim(),model:j.model||""};
+    }catch(_){
+      return {ok:false,error:"تعذر الاتصال بخدمة AI. تحقق من الإنترنت وحاول مرة أخرى."};
+    }
+  }
+  window.hallaRequestAiText=requestExternalAi;
+  async function tryExternalAi(question){
+    var result=await requestExternalAi(question);
+    if(result.ok) appendAiExternalMsg(result.text);
+    else appendAiStatusMsg(result.error);
+    return result;
   }
   if(typeof window.runHallaAiQuery==="function"){
     var originalAiQuery=window.runHallaAiQuery;
