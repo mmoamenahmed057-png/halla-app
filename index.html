@@ -13243,7 +13243,7 @@ renderLiveTransportStrip();
     var dark = theme() === "dark";
     var want = dark ? MOON : SUN;
     if(btn.innerHTML !== want) btn.innerHTML = want;
-    btn.title = dark ? "الوضع الحالي: خلفية سوداء متحركة — اضغط للأبيض" : "الوضع الحالي: خلفية بيضاء متحركة — اضغط للأسود";
+    btn.title = dark ? "الوضع الحالي: خلفية سوداء متحركة — اضغط للوضع الفاتح الدافئ" : "الوضع الحالي: خلفية فاتحة دافئة — اضغط للأسود";
     btn.setAttribute("aria-label", btn.title);
   }
   function applyTheme(){
@@ -13252,6 +13252,7 @@ renderLiveTransportStrip();
     document.body.classList.toggle("halla59-light", !dark);
     document.body.classList.toggle("halla-bg-anim", dark);
     document.body.classList.toggle("halla-bg-static", !dark);
+    document.documentElement.style.backgroundColor = dark ? "#05070D" : "#EEE9DE";
     renderBtn();
   }
   function bindBtn(){
