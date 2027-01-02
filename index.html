@@ -10538,7 +10538,8 @@ renderLiveTransportStrip();
     if(externalAiRequestPending) return {ok:false,error:"في طلب AI آخر قيد التنفيذ. انتظر انتهاءه ثم حاول مرة أخرى."};
     externalAiRequestPending = true;
     try {
-      if(!question) return {ok:false,error:"اكتب المطلوب أولًا."};
+      var messages = Array.isArray(question) ? question.slice(-24) : [{role:"user",content:String(question || "").trim()}];
+      if(!messages.length || !messages[messages.length - 1] || messages[messages.length - 1].role !== "user") return {ok:false,error:"اكتب المطلوب أولًا."};
       var h=await getAiHealth();
       if(!h || !h.ok) return {ok:false,error:"تعذر الاتصال بخادم Halla للتحقق من حالة AI."};
       if(!h.aiEnabled) return {ok:false,error:"مساعد AI الخارجي غير مفعّل حاليًا على الخادم."};
@@ -10551,7 +10552,7 @@ renderLiveTransportStrip();
         var r=await fetch(API+"/api/ai/chat",{
           method:"POST",
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-          body:JSON.stringify({provider:selectedProvider,messages:[{role:"user",content:question}]}),
+          body:JSON.stringify({provider:selectedProvider,messages:messages}),
           cache:"no-store"
         });
         var j=await r.json().catch(function(){return {};});
@@ -10567,12 +10568,19 @@ renderLiveTransportStrip();
   }
   window.hallaRequestAiText=requestExternalAi;
   window.hallaRequestAiCouncil=function(question){ return requestExternalAi(question,"ensemble"); };
-  async function tryExternalAi(question){
-    var result=await requestExternalAi(question,"ensemble");
-    if(result.ok) appendAiExternalMsg(result.text);
-    else appendAiStatusMsg(result.error);
+  var hallaAiChatHistory = [];
+  window.hallaSendChatMessage = async function(question, context) {
+    var cleanQuestion = String(question || "").trim();
+    if (!cleanQuestion) return {ok:false,error:"اكتب سؤالك الأول."};
+    var content = String(context || "") + "\n\nسؤال المستخدم: " + cleanQuestion;
+    var messages = hallaAiChatHistory.slice(-10).concat([{role:"user",content:content}]);
+    var result = await requestExternalAi(messages,"ensemble");
+    if (result && result.ok && typeof result.text === "string") {
+      hallaAiChatHistory = messages.concat([{role:"assistant",content:result.text}]).slice(-20);
+    }
     return result;
-  }
+  };
+  window.hallaResetAiConversation = function() { hallaAiChatHistory = []; };
   if(typeof window.runHallaAiQuery==="function"){
     var originalAiQuery=window.runHallaAiQuery;
     window.runHallaAiQuery=function(q){
@@ -10583,19 +10591,7 @@ renderLiveTransportStrip();
       return { html:"<div><strong>🤖 مساعد هلا الذكي جاهز</strong></div><div class=\"ai-why-line\">اكتبلي المنطقة والميزانية وعدد الليالي (مثال: «أفضل 3 فنادق في الغردقة لميزانية 20000»)، أو اختار سؤالًا جاهزًا من الأزرار فوق، وهطلعلك ترشيحات من بيانات فنادق وأسعار هلا الرسمية فورًا.</div>" };
     };
   }
-  document.addEventListener("click",function(e){
-    var tEl=e.target;
-    if(!tEl || !tEl.closest) return;
-    if(tEl.closest("#btnSendAiQuery")){
-      var inp=document.getElementById("inpAiQuery");
-      tryExternalAi(inp ? String(inp.value||"").trim() : "");
-    }
-    var chip=tEl.closest(".ai-chip");
-    if(chip && chip.dataset && chip.dataset.q){ tryExternalAi(chip.dataset.q); }
-  });
-  document.addEventListener("keydown",function(e){
-    if(e.key==="Enter" && e.target && e.target.id==="inpAiQuery"){ tryExternalAi(String(e.target.value||"").trim()); }
-  });
+  /* Chat input and prompt chips are handled once by the copilot UI, which sends full conversation history. */
   async function paintAiModeNote(){
     var modal=document.getElementById("aiCopilotModal");
     if(!modal || document.getElementById("aiModeNote46")) return;
