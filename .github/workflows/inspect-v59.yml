@@ -23,9 +23,9 @@ jobs:
           unzip -o halla-v59.zip -d /tmp/v59
           test -f /tmp/v59/index.html
           echo "=== FILES ==="
-          find /tmp/v59 -maxdepth 3 -type f -printf '%p %s bytes\\n'
+          find /tmp/v59 -maxdepth 3 -type f -printf '%p %s bytes\n'
           echo "=== VERSION MARKERS ==="
-          grep -Eo 'Halla[^<]{0,80}V[0-9]+(\\.[0-9]+)?|V[0-9]+(\\.[0-9]+)?' /tmp/v59/index.html | head -30 || true
+          grep -Eo 'Halla[^<]{0,80}V[0-9]+(\.[0-9]+)?|V[0-9]+(\.[0-9]+)?' /tmp/v59/index.html | head -30 || true
           echo "=== INTEGRATION MARKERS ==="
           for token in 'supabase' 'HALLA_API' 'halla-api.mmoamenahmed057.workers.dev' 'createClient' 'commission' 'prices'; do
             if grep -qi "$token" /tmp/v59/index.html; then echo "$token: present"; else echo "$token: absent"; fi
@@ -35,7 +35,7 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('/tmp/v59/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
           for (const [i, m] of scripts.entries()) {
             if (!m[2].trim()) continue;
             const file = '/tmp/v59-inline-' + i + '.js';
