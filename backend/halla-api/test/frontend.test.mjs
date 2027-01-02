@@ -232,7 +232,7 @@ test("hotel cheapest-date suggestions use the selected room and full night-by-ni
       covered, missingDates: missing, ambiguousDates };
   };
   vm.runInNewContext(cheapest[0] + "\nthis.result = cheapestDates47(1, 8, 0);", sandbox);
-  assert.equal(sandbox.result.length, 2);
+  assert.equal(sandbox.result.length, 3);
   assert.equal(sandbox.result[0].from, "2027-01-05");
   assert.equal(sandbox.result[0].price, 300);
   assert.equal(sandbox.result[0].to, "2027-01-07");
