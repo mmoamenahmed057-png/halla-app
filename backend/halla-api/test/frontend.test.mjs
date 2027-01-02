@@ -81,6 +81,70 @@ test("admin panel requires sign-in and reveals management tools only to admins",
   assert.match(html, /if \(staff\) staff\.style\.display = role === "staff" \? "block" : "none";/);
 });
 
+test("light theme uses a warm, non-glare palette instead of a white canvas", () => {
+  assert.match(html, /--surface:rgba\(248,244,234,\.97\)/);
+  assert.match(html, /background:#EEE9DE !important/);
+  assert.match(html, /linear-gradient\(180deg,#F0EBDD,#E7E0D1 55%,#F3EFE5\)/);
+  assert.doesNotMatch(html, /body\.halla59-light\{[^}]*background:#FFFFFF/);
+});
+
+test("corridor city selector drives the hotel results and AI search", () => {
+  assert.equal((html.match(/id="selFilterCity"/g) || []).length, 1);
+  assert.match(html, /function getDestinationCitiesForCorridor\(line\)/);
+  assert.match(html, /const cities = getDestinationCitiesForCorridor\(state\.corridor\)/);
+  assert.match(html, /if \(requestedCity && requestedCity !== "ALL" && h\.city !== requestedCity\) continue;/);
+  assert.match(html, /"مدن الخط المتاحة: " \+ JSON\.stringify\(getDestinationCitiesForCorridor\(state\.corridor\)\)/);
+  assert.match(html, /if \(state\.filterCity && state\.filterCity !== "ALL" && resolveHallaHotelCity\(hObj\[0\], hObj\[2\]\) !== state\.filterCity\) continue;/);
+});
+
+test("hotel city mapping separates the combined destination regions", () => {
+  const resolver = html.match(/function resolveHallaHotelCity\(name, region\) \{[\s\S]*?\n\}/);
+  assert.ok(resolver, "city resolver should exist");
+  const sandbox = {};
+  vm.runInNewContext(resolver[0] + "\nthis.resolve = resolveHallaHotelCity;", sandbox);
+  assert.equal(sandbox.resolve("Tropitel Dahab Oasis", "دهب ونويبع وطابا"), "دهب");
+  assert.equal(sandbox.resolve("Steigenberger Taba & Nelson Village", "دهب ونويبع وطابا"), "طابا");
+  assert.equal(sandbox.resolve("Retac Qunay", "دهب ونويبع وطابا"), "دهب");
+  assert.equal(sandbox.resolve("Fiord Club Resort & Spa", "دهب ونويبع وطابا"), "نويبع");
+  assert.equal(sandbox.resolve("JAZ Elite Asteria", "الغردقة"), "سهل حشيش");
+  assert.equal(sandbox.resolve("Pickalbatros Sands Port Ghalib", "مرسى علم والقصير"), "بورت غالب");
+  assert.equal(sandbox.resolve("Creek El Gouna", "سهل حشيش والجونة"), "الجونة");
+});
+
+test("city detection handles overlapping names and multi-city requests safely", () => {
+  const normalizer = html.match(/function normalizeHallaSearchText\(value\) \{[\s\S]*?\n\}/);
+  const detector = html.match(/function detectCity\(q\) \{[\s\S]*?\n  \}/);
+  assert.ok(normalizer && detector, "city search helpers should exist");
+  const sandbox = {
+    state: { corridor: "خط شرم الشيخ وجنوب سيناء" },
+    getDestinationCitiesForCorridor(line) {
+      if (line === "خط شرم الشيخ وجنوب سيناء") return ["شرم الشيخ", "دهب", "نويبع", "طابا"];
+      if (line === "خط الغردقة والبحر الأحمر") return ["الغردقة", "مكادي باي", "سوما باي", "سهل حشيش", "الجونة"];
+      return ["الأقصر", "أسوان", "الأقصر وأسوان"];
+    }
+  };
+  vm.runInNewContext(normalizer[0] + "\n" + detector[0] + "\nthis.detect = detectCity;", sandbox);
+  assert.equal(sandbox.detect("أفضل فنادق في دهب"), "دهب");
+  sandbox.state.corridor = "خط الغردقة والبحر الأحمر";
+  assert.equal(sandbox.detect("قارن سهل حشيش والجونة"), "");
+  assert.equal(sandbox.detect("فنادق في مكادي وسوما باي"), "");
+  sandbox.state.corridor = "خط الأقصر وأسوان والنايل كروز";
+  assert.equal(sandbox.detect("فنادق الأقصر وأسوان"), "الأقصر وأسوان");
+  assert.equal(sandbox.detect("فنادق أسوان"), "أسوان");
+});
+
+test("AI copilot sends conversation history and renders selectable package recommendations", () => {
+  assert.match(html, /window\.hallaSendChatMessage = async function\(question, context\)/);
+  assert.match(html, /hallaAiChatHistory\.slice\(-8\)/);
+  assert.match(html, /content:cleanQuestion/);
+  assert.match(html, /\]\)\.slice\(-10\)/);
+  assert.match(html, /body:JSON\.stringify\(\{provider:selectedProvider,messages:messages\}\)/);
+  assert.match(html, /data-ai-pick=.*data-ai-append=/);
+  assert.match(html, /appendToPackage: true/);
+  assert.match(html, /state\.stops\.push\(\{ region: hRegion, hId: id, rIdx: 0/);
+  assert.doesNotMatch(html, /tryExternalAi\(inp \? String\(inp\.value\|\|""\)\.trim\(\) : ""\)/);
+});
+
 test("frontend source stays within the 1.15 MB maintenance budget", () => {
   assert.ok(Buffer.byteLength(html, "utf8") < 1_150_000, "unexpected frontend bundle growth");
 });
@@ -99,7 +163,7 @@ test("cloud sync locks before its first network wait and always unlocks", () => 
 });
 
 test("light theme preserves section and component-specific colors", () => {
-  assert.ok(html.includes("body.halla59-light{--surface:rgba(255,255,255,.90)"));
+  assert.ok(html.includes("body.halla59-light{--surface:rgba(248,244,234,.97)"));
   assert.ok(html.includes("body.halla59-light .card{background:var(--surface)"));
   assert.ok(!html.includes("body.halla59-light .card,body.halla59-light .panel,body.halla59-light .box,body.halla59-light section"));
   assert.ok(html.includes("body.halla59-light .card-head.teal{"));
