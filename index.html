@@ -4615,7 +4615,11 @@ document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () 
   if (button) { button.disabled = false; button.textContent = "🧠 فهم البحث"; }
   renderAll();
 });
-document.getElementById("selFilterCity").addEventListener("change", e => { state.filterCity = e.target.value; renderAll(); });
+document.getElementById("selFilterCity").addEventListener("change", e => {
+  state.filterCity = e.target.value;
+  if (hallaAiSearchState && hallaAiSearchState.status === "success") hallaAiSearchState.city = "";
+  renderAll();
+});
 document.getElementById("selFilterStars").addEventListener("change", e => { state.filterStars = +e.target.value; renderAll(); });
 
 document.getElementById("btnAddStop").addEventListener("click", () => {
@@ -6495,12 +6499,9 @@ function buildStepped5kPackages() {
   const pool = [];
   for (let hid = 0; hid < DB.hotels.length; hid++) {
     const hObj = DB.hotels[hid];
-    if (cmpTab === "favs") {
-      if (!favs.has(hid)) continue;
-    } else {
-      if (state.filterCity && state.filterCity !== "ALL" && resolveHallaHotelCity(hObj[0], hObj[2]) !== state.filterCity) continue;
-      if (state.corridor && state.corridor !== "ALL" && hObj[1] !== state.corridor) continue;
-    }
+    if (cmpTab === "favs" && !favs.has(hid)) continue;
+    if (state.filterCity && state.filterCity !== "ALL" && resolveHallaHotelCity(hObj[0], hObj[2]) !== state.filterCity) continue;
+    if (state.corridor && state.corridor !== "ALL" && hObj[1] !== state.corridor) continue;
     if (state.validOnly && typeof window.isHotelValidOnDate === "function" && !window.isHotelValidOnDate(hid, state.startDate)) continue;
     const pkg = buildCompletePackageForHotel(hid, 0);
     if (pkg && pkg.total > 0 && pkg.trips.length >= 2) {
