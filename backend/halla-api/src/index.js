@@ -516,6 +516,7 @@ async function handleApi(request, env, origin) {
       ok: true,
       service: "halla-api",
       aiEnabled: env.AI_ENABLED === "true",
+      aiCouncilSupported: true,
       authConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY),
       geminiConfigured: Boolean(env.GEMINI_API_KEY),
       openaiConfigured: Boolean(env.OPENAI_API_KEY),
