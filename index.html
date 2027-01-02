@@ -10738,23 +10738,43 @@ renderLiveTransportStrip();
     }catch(_){}
   }
 
-  /* ---------- 1) Cheapest dates per hotel (from embedded DB.prices) ---------- */
-  function cheapestDates47(hotelId, limit){
-    var out = [];
+  /* ---------- 1) Cheapest dates per hotel (indexed once from embedded DB.prices) ---------- */
+  var cheapestDatesIndex47 = null;
+  var cheapestDatesSource47 = null;
+  function getCheapestDatesIndex47(){
     try{
-      if (typeof DB === "undefined" || !Array.isArray(DB.prices)) return out;
-      var rows = DB.prices.filter(function(p){ return Number(p[0]) === Number(hotelId); });
-      rows.forEach(function(p){
+      if (typeof DB === "undefined" || !Array.isArray(DB.prices)) return Object.create(null);
+      // DB.prices is the embedded, read-only price catalogue. Build one lookup index
+      // instead of scanning the full catalogue every time an employee opens the modal.
+      if (cheapestDatesIndex47 && cheapestDatesSource47 === DB.prices) return cheapestDatesIndex47;
+      var index = Object.create(null);
+      DB.prices.forEach(function(p){
+        var id = String(Number(p[0]));
         var dbl = Number(p[5]||0), sgl = Number(p[4]||0);
         var price = dbl > 0 ? dbl : sgl;
-        if (price > 0) out.push({ from: String(p[2]||""), to: String(p[3]||""), price: price });
+        if (!(price > 0)) return;
+        if (!index[id]) index[id] = [];
+        index[id].push({ from: String(p[2]||""), to: String(p[3]||""), price: price });
       });
-    }catch(_){}
-    out.sort(function(a,b){ return a.price - b.price; });
-    // de-duplicate identical price+period
-    var seen = {}, uniq = [];
-    out.forEach(function(x){ var k=x.from+"|"+x.to+"|"+x.price; if(!seen[k]){ seen[k]=1; uniq.push(x); } });
-    return uniq.slice(0, limit || 5);
+      Object.keys(index).forEach(function(id){
+        var rows = index[id];
+        rows.sort(function(a,b){ return a.price - b.price; });
+        var seen = Object.create(null), uniq = [];
+        rows.forEach(function(x){
+          var key = x.from+"|"+x.to+"|"+x.price;
+          if (!seen[key]) { seen[key] = 1; uniq.push(x); }
+        });
+        index[id] = uniq;
+      });
+      cheapestDatesSource47 = DB.prices;
+      cheapestDatesIndex47 = index;
+      return index;
+    }catch(_){ return Object.create(null); }
+  }
+  function cheapestDates47(hotelId, limit){
+    var index = getCheapestDatesIndex47();
+    var rows = index[String(Number(hotelId))] || [];
+    return rows.slice(0, limit || 5);
   }
   function hotelName47(id){
     try{ if (typeof HOTEL_MAP !== "undefined" && HOTEL_MAP[Number(id)]) return HOTEL_MAP[Number(id)].name || ""; }catch(_){}
