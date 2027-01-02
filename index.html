@@ -10713,7 +10713,7 @@ renderLiveTransportStrip();
     m.className = "modal-backdrop";
     m.id = id;
     m.setAttribute("aria-hidden","true");
-    m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="'+id+'Title" style="max-width:'+(maxWidth||820)+'px;"><div class="modal-header"><div class="modal-title" id="'+id+'Title">'+escHtml(title)+'</div><button type="button" class="btn btn-outline btn-sm" data-close47="'+id+'" aria-label="إغلاق النافذة">× إغلاق</button></div><div class="modal-body" style="max-height:74vh;overflow-y:auto;" id="'+id+'Body"></div></div>';
+    m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="'+id+'Title" style="max-width:'+(maxWidth||820)+'px;"><div class="modal-header"><div class="modal-title" id="'+id+'Title">'+escHtml(title)+'</div><button type="button" class="btn btn-outline btn-sm" data-close47="'+id+'" aria-label="إغلاق النافذة" style="min-height:44px;min-width:76px;touch-action:manipulation;cursor:pointer">× إغلاق</button></div><div class="modal-body" style="max-height:74vh;overflow-y:auto;" id="'+id+'Body"></div></div>';
     document.body.appendChild(m);
     // Bind directly to the modal controls; do not rely only on document-level bubbling.
     var closeButton = m.querySelector("[data-close47]");
