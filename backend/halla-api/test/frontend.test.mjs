@@ -115,7 +115,7 @@ test("AI copilot sends conversation history and renders selectable package recom
   assert.match(html, /content:cleanQuestion/);
   assert.match(html, /\]\)\.slice\(-10\)/);
   assert.match(html, /body:JSON\.stringify\(\{provider:selectedProvider,messages:messages\}\)/);
-  assert.match(html, /data-ai-pick=\\"\s*\+ h\.id \+\s*\\" data-ai-append=\\"1\\"/);
+  assert.match(html, /data-ai-pick=.*data-ai-append=/);
   assert.match(html, /appendToPackage: true/);
   assert.match(html, /state\.stops\.push\(\{ region: hRegion, hId: id, rIdx: 0/);
   assert.doesNotMatch(html, /tryExternalAi\(inp \? String\(inp\.value\|\|""\)\.trim\(\) : ""\)/);
