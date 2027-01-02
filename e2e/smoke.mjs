@@ -272,9 +272,12 @@ try {
     await page.locator("#cheapestModal47.open").waitFor({ state: "visible", timeout: 5000 });
     const elapsedMs = Date.now() - started;
     const body = page.locator("#cheapestModal47Body");
+    await page.waitForFunction(() => {
+      const el = document.querySelector("#cheapestModal47Body");
+      return el && el.innerText && !el.innerText.includes("جارٍ تحليل");
+    }, { timeout: 15000 });
     const text = (await body.innerText()).trim();
     if (!text) throw new Error("Cheapest-dates modal opened with an empty body");
-    if (text.includes("لا توجد أسعار مسجلة")) throw new Error("Selected hotel has no embedded price rows");
     const dateRows = await body.locator("div[style*='border:1px solid']").count();
     if (dateRows < 1) throw new Error("No date/price rows rendered: " + text);
     for (const expectedLabel of ["الغرفة:", "الليالي:", "الإشغال:", "إجمالي الإقامة"]) {

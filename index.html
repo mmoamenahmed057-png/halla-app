@@ -10894,26 +10894,31 @@ renderLiveTransportStrip();
     var modalTitle = modal.querySelector(".modal-title");
     if (modalTitle) modalTitle.textContent = "📅 أرخص التواريخ — " + hotelName47(id);
     var body = document.getElementById("cheapestModal47Body");
-    var rows = cheapestDates47(id, 8, stopIndex);
     var stop = (typeof state !== "undefined" && Array.isArray(state.stops))
       ? (state.stops[Number(stopIndex)] || state.stops.find(function(x){ return x && Number(x.hId) === id; }))
       : null;
     var nights = Number(state.mode === "single" ? state.singleNights : (stop && stop.nights)) || Number(state.singleNights) || 1;
     var hotel = HOTEL_MAP[id];
     var room = stop && hotel && Array.isArray(hotel.rooms) ? hotel.rooms[Number(stop.rIdx) || 0] : "الغرفة المختارة";
-    if (!rows.length){
-      body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;line-height:1.8;">لا توجد تواريخ سعرية تغطي كامل الإقامة بنفس فئة الغرفة المختارة، أو توجد فترات أسعار متداخلة تحتاج مراجعة.</div>';
-    } else {
-      body.innerHTML = '<div style="font-size:12.5px;color:rgba(255,255,255,.82);line-height:1.8;margin-bottom:12px;">أقل إجمالي فعلي لنفس الفندق والغرفة وعدد البالغين والليالي المحددة. تم احتساب كل ليلة على حدة واستبعاد الفترات غير المكتملة أو المتداخلة.<br><strong>الغرفة:</strong> '+escHtml(room)+' • <strong>الليالي:</strong> '+nights+' • <strong>الإشغال:</strong> '+Number(state.adults||2)+' بالغ</div>' +
-        rows.map(function(r, i){
-          return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 13px;border:1px solid rgba(212,175,55,.34);border-radius:12px;margin-bottom:8px;background:rgba(212,175,55,.07);">' +
-            '<div><div style="font-weight:800;color:#FDE68A;">'+(i+1)+'. الوصول '+escHtml(r.from)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.74);">المغادرة '+escHtml(r.to)+' • '+escHtml(r.roomLabel)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.7);">متوسط الليلة: '+fmtN(r.nightly)+'</div></div>' +
-            '<div style="font-weight:900;color:#fff;white-space:nowrap;">'+fmtN(r.price)+'<div style="font-size:10.5px;font-weight:400;color:rgba(255,255,255,.68);text-align:left;">إجمالي الإقامة</div></div></div>';
-        }).join("");
-    }
+    var adults = Number(state.adults || 2);
+    body.innerHTML = '<div role="status" aria-live="polite" style="font-size:13px;color:#F4E4B0;padding:12px 4px;">جارٍ تحليل فترات الأسعار وحساب إجمالي الإقامة…</div>';
     openModal47("cheapestModal47");
+    window.requestAnimationFrame(function(){
+      window.setTimeout(function(){
+        var rows = cheapestDates47(id, 8, stopIndex);
+        if (!rows.length){
+          body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;line-height:1.8;">لا توجد تواريخ سعرية تغطي كامل الإقامة بنفس فئة الغرفة المختارة، أو توجد فترات أسعار متداخلة تحتاج مراجعة.</div>';
+          return;
+        }
+        body.innerHTML = '<div style="font-size:12.5px;color:rgba(255,255,255,.82);line-height:1.8;margin-bottom:12px;">أقل إجمالي فعلي لنفس الفندق والغرفة وعدد البالغين والليالي المحددة. تم احتساب كل ليلة على حدة واستبعاد الفترات غير المكتملة أو المتداخلة.<br><strong>الغرفة:</strong> '+escHtml(room)+' • <strong>الليالي:</strong> '+nights+' • <strong>الإشغال:</strong> '+adults+' بالغ</div>' +
+          rows.map(function(r, i){
+            return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 13px;border:1px solid rgba(212,175,55,.34);border-radius:12px;margin-bottom:8px;background:rgba(212,175,55,.07);">' +
+              '<div><div style="font-weight:800;color:#FDE68A;">'+(i+1)+'. الوصول '+escHtml(r.from)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.74);">المغادرة '+escHtml(r.to)+' • '+escHtml(r.roomLabel)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.7);">متوسط الليلة: '+fmtN(r.nightly)+'</div></div>' +
+              '<div style="font-weight:900;color:#fff;white-space:nowrap;">'+fmtN(r.price)+'<div style="font-size:10.5px;font-weight:400;color:rgba(255,255,255,.68);text-align:left;">إجمالي الإقامة</div></div></div>';
+          }).join("");
+      }, 0);
+    });
   }
-  try { window.hallaCheapestDates47 = cheapestDates47; } catch(_) {}
   // Inject a "cheapest dates" button into each visible hotel card/select area (non-invasive, idempotent)
   function injectCheapestButtons47(){
     try{
