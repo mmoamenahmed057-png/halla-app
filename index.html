@@ -4178,6 +4178,7 @@ function normalizeHallaSearchText(value) {
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه")
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
     .toLowerCase()
     .replace(/[^a-z0-9\u0621-\u064A]+/g, " ")
     .trim()
@@ -4503,7 +4504,7 @@ document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () 
       const region = DB.regions.includes(String(parsed.region || "")) ? String(parsed.region) : "";
       const unsupported = Array.isArray(parsed.unsupported_terms) ? parsed.unsupported_terms.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5) : [];
       if (!terms.length && !stars && !region) throw new Error("لم أستطع استخراج مرشحات واضحة من الطلب.");
-      hallaAiSearchState = { query, terms, stars, region, unsupported, status: "success", note: "تم تحويل طلبك إلى مرشحات بحث قابلة للتحقق من بيانات Halla." + (result.engines && result.engines.length ? " الخبراء المشاركون: " + result.engines.map(x => x.provider === "gemini" ? "Gemini" : x.provider === "openai" ? "OpenAI" : x.provider).join(" + ") + "." : "") };
+      hallaAiSearchState = { query, terms, stars, region, unsupported, status: "success", note: "تم تحويل طلبك إلى مرشحات بحث قابلة للتحقق من بيانات Halla." + (result.engines && result.engines.length ? " الخبراء المشاركون: " + result.engines.map(x => x.provider === "gemini" ? "Gemini" : x.provider === "openai" ? "OpenAI" : x.provider).join(" + ") + "." + (result.engines.length === 1 && result.engines[0].provider === "gemini" ? " OpenAI غير مهيأ حاليًا؛ التحليل تم عبر Gemini فقط." : "") : "") };
     } catch (error) {
       hallaAiSearchState = { query, terms: [], stars: 0, region: "", unsupported: [], status: "error", note: "رد الذكاء الاصطناعي لم يكن بصيغة مرشحات صالحة: " + (error.message || "خطأ غير معروف") };
     }
