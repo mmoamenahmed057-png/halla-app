@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 
-// V59 QA: modal-open latency is measured separately from the deferred price calculation.
+// V59 QA: dialog must open before the deferred date/price analysis starts.
 const baseURL = process.env.HALLA_URL || "https://halla-app.pages.dev";
 const failures = [];
 const passes = [];
