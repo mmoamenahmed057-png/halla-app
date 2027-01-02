@@ -189,9 +189,9 @@ test("V58 no longer overwrites the V59 theme toggle icon on an interval", () => 
 });
 
 test("hotel cheapest-date suggestions use the selected room and full night-by-night total", () => {
-  const calc = html.match(/function calcRoomMix\(priceRow, basis, adults, mode\) \{[\\s\\S]*?\n\}/);
-  const validDate = html.match(/function hallaIsValidIsoDate\(s\) \{[\\s\\S]*?\n\}/);
-  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\) \{[\\s\\S]*?\n  \}/);
+  const calc = html.match(/function calcRoomMix\(priceRow, basis, adults, mode\) \{[\s\S]*?\n\}/);
+  const validDate = html.match(/function hallaIsValidIsoDate\(s\) \{[\s\S]*?\n\}/);
+  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\) \{[\s\S]*?\n  \}/);
   assert.ok(calc && validDate && cheapest, "pricing helpers should exist");
   const addDays = (iso, days) => {
     const date = new Date(iso + "T12:00:00Z");
@@ -240,7 +240,7 @@ test("hotel cheapest-date suggestions use the selected room and full night-by-ni
 });
 
 test("hotel cheapest-date suggestions reject incomplete and overlapping price coverage", () => {
-  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\) \{[\\s\\S]*?\n  \}/);
+  const cheapest = html.match(/function cheapestDates47\(hotelId, limit, stopIndex\) \{[\s\S]*?\n  \}/);
   assert.ok(cheapest, "cheapest-date engine should exist");
   assert.match(cheapest[0], /coverage\.ambiguousRates/);
   assert.match(cheapest[0], /coverage\.covered\.length !== pricedNights/);
