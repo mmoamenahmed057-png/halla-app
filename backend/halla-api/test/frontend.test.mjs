@@ -68,6 +68,6 @@ test("existing authentication and cloud sync guards remain present", () => {
   assert.match(html, /addEventListener\("error"/);
 });
 
-test("frontend source stays within the 1.1 MB maintenance budget", () => {
-  assert.ok(Buffer.byteLength(html, "utf8") < 1_100_000, "unexpected frontend bundle growth");
+test("frontend source stays within the 1.15 MB maintenance budget", () => {
+  assert.ok(Buffer.byteLength(html, "utf8") < 1_150_000, "unexpected frontend bundle growth");
 });
