@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 
+// V59 QA: dialog must open before the deferred date/price analysis starts.
 const baseURL = process.env.HALLA_URL || "https://halla-app.pages.dev";
 const failures = [];
 const passes = [];
@@ -243,12 +244,7 @@ try {
     await button.waitFor({ state: "visible" });
     const initial = await page.locator("body").evaluate(el => el.classList.contains("halla59-light"));
     await button.click();
-    await page.waitForFunction(() => {
-      const b = document.querySelector("#btnBgToggle52");
-      return b && b.querySelector("svg circle") && document.body.classList.contains("halla59-light");
-    }).catch(async () => {
-      await page.waitForFunction(() => document.body.classList.contains("halla59-light"));
-    });
+    await page.waitForFunction(expectedLight => document.body.classList.contains("halla59-light") === expectedLight, !initial);
     const sun = await button.evaluate(el => {
       const svg = el.querySelector("svg");
       const circle = svg?.querySelector("circle");
@@ -256,13 +252,17 @@ try {
       const rect = svg?.getBoundingClientRect();
       return { svg: !!svg, circle: !!circle, rays: !!rays, width: rect?.width || 0, height: rect?.height || 0,
         fill: circle?.getAttribute("fill") || "", stroke: rays?.getAttribute("stroke") || "",
+        filter: svg ? getComputedStyle(svg).filter : "", background: getComputedStyle(el).backgroundImage,
         buttonText: el.innerText, aria: el.getAttribute("aria-label") };
     });
     if (!sun.svg || !sun.circle || !sun.rays || sun.width < 20 || sun.height < 20) throw new Error("Sun SVG is missing, clipped or too small: " + JSON.stringify(sun));
-    if (!sun.fill || !sun.stroke) throw new Error("Sun icon has no explicit bright fill/stroke: " + JSON.stringify(sun));
+    if (sun.fill.toUpperCase() !== "#FFFDF0" || sun.stroke.toUpperCase() !== "#FFF4B8" ||
+        !sun.filter.includes("20px") || sun.width < 34 || sun.height < 34) {
+      throw new Error("Sun icon brightness/size styles are not applied: " + JSON.stringify(sun));
+    }
+    await page.screenshot({ path: "halla-sun-theme.png", fullPage: false });
     await button.click();
-    await page.waitForFunction(() => document.body.classList.contains("halla59-dark"));
-    if (initial) await button.click();
+    await page.waitForFunction(expectedLight => document.body.classList.contains("halla59-light") === expectedLight, initial);
   });
 
   await check("hotel-card cheapest-dates action opens promptly and renders date rows", async () => {
@@ -273,13 +273,34 @@ try {
     await page.locator("#cheapestModal47.open").waitFor({ state: "visible", timeout: 5000 });
     const elapsedMs = Date.now() - started;
     const body = page.locator("#cheapestModal47Body");
+    await page.waitForFunction(() => {
+      const el = document.querySelector("#cheapestModal47Body");
+      return el && el.innerText && !el.innerText.includes("جارٍ تحليل");
+    }, { timeout: 15000 });
     const text = (await body.innerText()).trim();
     if (!text) throw new Error("Cheapest-dates modal opened with an empty body");
-    if (text.includes("لا توجد أسعار مسجلة")) throw new Error("Selected hotel has no embedded price rows");
     const dateRows = await body.locator("div[style*='border:1px solid']").count();
     if (dateRows < 1) throw new Error("No date/price rows rendered: " + text);
+    for (const expectedLabel of ["الغرفة:", "الليالي:", "الإشغال:", "إجمالي الإقامة"]) {
+      if (!text.includes(expectedLabel)) throw new Error("Cheapest-dates context is missing " + expectedLabel + ": " + text);
+    }
     if (elapsedMs > 2000) throw new Error("Cheapest-dates modal took " + elapsedMs + "ms to open and render");
+
+    // The visible close button must close even if another page listener stops bubbling.
+    await page.locator("#cheapestModal47 [data-close47]").click();
+    await page.locator("#cheapestModal47.open").waitFor({ state: "hidden", timeout: 2000 });
+
+    // Backdrop click is supported, while clicks inside the dialog must not dismiss it.
+    await button.click();
+    await page.locator("#cheapestModal47.open").waitFor({ state: "visible", timeout: 2000 });
+    await page.locator("#cheapestModal47").click({ position: { x: 8, y: 8 } });
+    await page.locator("#cheapestModal47.open").waitFor({ state: "hidden", timeout: 2000 });
+
+    // Escape must close it as well.
+    await button.click();
+    await page.locator("#cheapestModal47.open").waitFor({ state: "visible", timeout: 2000 });
     await page.keyboard.press("Escape");
+    await page.locator("#cheapestModal47.open").waitFor({ state: "hidden", timeout: 2000 });
   });
 
   await check("no uncaught JavaScript exceptions occurred", async () => {

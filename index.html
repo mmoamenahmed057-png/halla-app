@@ -3473,50 +3473,41 @@ window.parseHotelChildPolicyMeta = function(policyText) {
   const minAge = matchedAge > 0 ? matchedAge : (isAdultsOnly ? 16 : 0);
   return { raw: txt, missing: false, adultsOnly: isAdultsOnly, minAge };
 };
-window.checkStayNightCoverage = function(hId, rIdx, checkInIso, nights) {
+window.checkStayNightCoverage = function(hId, rIdx, checkInIso, nights, lookupCache) {
   const rawN = Number(nights);
   if (!Number.isInteger(rawN) || rawN <= 0) {
-    return {
-      nights: rawN,
-      invalidNights: true,
-      allCovered: false,
-      missingDates: [checkInIso],
-      ambiguousRates: false,
-      ambiguousDates: [],
-      rateChangedMidStay: false,
-      covered: []
-    };
+    return { nights: rawN, invalidNights: true, allCovered: false, missingDates: [checkInIso],
+      ambiguousRates: false, ambiguousDates: [], rateChangedMidStay: false, covered: [] };
   }
-  const n = rawN;
-  const covered = [];
-  const missing = [];
-  const ambiguousDates = [];
-  const distinctRates = new Set();
+  const n = rawN, covered = [], missing = [], ambiguousDates = [], distinctRates = new Set();
   const list = PRICES_BY_HOTEL[hId] || [];
+  const hasRoom = rIdx !== null && rIdx !== undefined;
+  const roomIndex = hasRoom ? Number(rIdx) : null;
   for (let i = 0; i < n; i++) {
     const dt = (typeof addDays === "function") ? addDays(checkInIso, i) : checkInIso;
-    const matches = (rIdx !== null && rIdx !== undefined)
-      ? list.filter(p => p.rIdx === Number(rIdx) && p.from <= dt && p.to >= dt)
-      : list.filter(p => p.from <= dt && p.to >= dt);
-    if (matches.length > 1) ambiguousDates.push(dt);
-    const row = findPriceRow(hId, dt, rIdx);
-    if (!row) {
-      missing.push(dt);
-    } else {
-      covered.push({ date: dt, row });
+    let lookup = lookupCache && lookupCache.get(dt);
+    if (!lookup) {
+      let matchCount = 0, row = null;
+      for (let j = 0; j < list.length; j++) {
+        const candidate = list[j];
+        if ((hasRoom && candidate.rIdx !== roomIndex) || candidate.from > dt || candidate.to < dt) continue;
+        matchCount++;
+        if (!row || (!hasRoom && candidate.isFirst && !row.isFirst)) row = candidate;
+      }
+      lookup = { matchCount: matchCount, row: row };
+      if (lookupCache) lookupCache.set(dt, lookup);
+    }
+    if (lookup.matchCount > 1) ambiguousDates.push(dt);
+    if (!lookup.row) missing.push(dt);
+    else {
+      const row = lookup.row;
+      covered.push({ date: dt, row: row });
       distinctRates.add(`${row.sgl||0}|${row.dbl||0}|${row.tpl||0}|${row.meal||""}|${row.basis||""}`);
     }
   }
-  return {
-    nights: n,
-    invalidNights: false,
-    allCovered: missing.length === 0 && ambiguousDates.length === 0,
-    missingDates: missing,
-    ambiguousRates: ambiguousDates.length > 0,
-    ambiguousDates,
-    rateChangedMidStay: distinctRates.size > 1,
-    covered
-  };
+  return { nights: n, invalidNights: false, allCovered: missing.length === 0 && ambiguousDates.length === 0,
+    missingDates: missing, ambiguousRates: ambiguousDates.length > 0, ambiguousDates: ambiguousDates,
+    rateChangedMidStay: distinctRates.size > 1, covered: covered };
 };
 
 function getActiveStops() {
@@ -5735,6 +5726,38 @@ input:focus, select:focus, textarea:focus {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+
+/* V59 mobile refinement: touch targets and native horizontal table scrolling */
+@media (max-width: 900px) {
+  .hdr-actions .btn {
+    min-height: 44px !important;
+    padding-block: 10px !important;
+  }
+  .stop-card button[data-stop-index] {
+    min-height: 44px !important;
+    padding: 10px 14px !important;
+    touch-action: manipulation;
+  }
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212,175,55,.75) rgba(148,163,184,.12);
+    padding-bottom: 5px;
+  }
+  .table-wrap table {
+    min-width: 760px;
+  }
+}
+@media (max-width: 480px) {
+  .hdr-actions { gap: 8px !important; }
+  .hdr-actions .btn { font-size: 12px !important; }
+  .stop-card button[data-stop-index] { width: 100%; }
 }
 
 </style></head>` +
@@ -10681,12 +10704,43 @@ renderLiveTransportStrip();
     m.className = "modal-backdrop";
     m.id = id;
     m.setAttribute("aria-hidden","true");
-    m.innerHTML = '<div class="modal" style="max-width:'+(maxWidth||820)+'px;"><div class="modal-header"><div class="modal-title">'+escHtml(title)+'</div><button type="button" class="btn btn-outline btn-sm" data-close47="'+id+'">× إغلاق</button></div><div class="modal-body" style="max-height:74vh;overflow-y:auto;" id="'+id+'Body"></div></div>';
+    m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="'+id+'Title" style="max-width:'+(maxWidth||820)+'px;"><div class="modal-header"><div class="modal-title" id="'+id+'Title">'+escHtml(title)+'</div><button type="button" class="btn btn-outline btn-sm" data-close47="'+id+'" aria-label="إغلاق النافذة" style="min-height:44px;min-width:76px;touch-action:manipulation;cursor:pointer">× إغلاق</button></div><div class="modal-body" style="max-height:74vh;overflow-y:auto;" id="'+id+'Body"></div></div>';
     document.body.appendChild(m);
+    // Bind directly to the modal controls; do not rely only on document-level bubbling.
+    var closeButton = m.querySelector("[data-close47]");
+    if (closeButton) closeButton.addEventListener("click", function(event){
+      event.preventDefault();
+      event.stopPropagation();
+      closeModal47(id);
+    });
+    m.addEventListener("click", function(event){
+      if (event.target === m) closeModal47(id);
+    });
     return m;
   }
-  function openModal47(id){ var m=document.getElementById(id); if(m){ m.classList.add("open"); m.setAttribute("aria-hidden","false"); } }
-  function closeModal47(id){ var m=document.getElementById(id); if(m){ m.classList.remove("open"); m.setAttribute("aria-hidden","true"); } }
+  function openModal47(id){
+    var m=document.getElementById(id);
+    if(m){
+      m.classList.add("open");
+      m.setAttribute("aria-hidden","false");
+      var closeButton=m.querySelector("[data-close47]");
+      if(closeButton) closeButton.focus({preventScroll:true});
+    }
+  }
+  function closeModal47(id){
+    var m=document.getElementById(id);
+    if(m){
+      m.classList.remove("open");
+      m.setAttribute("aria-hidden","true");
+    }
+  }
+  document.addEventListener("keydown", function(event){
+    if(event.key !== "Escape") return;
+    var opened = document.querySelectorAll(".modal-backdrop.open");
+    opened.forEach(function(modal){
+      if(modal.id) closeModal47(modal.id);
+    });
+  });
   document.addEventListener("click", function(e){
     var c = e.target && e.target.closest ? e.target.closest("[data-close47]") : null;
     if (c) closeModal47(c.getAttribute("data-close47"));
@@ -10767,14 +10821,29 @@ renderLiveTransportStrip();
       var priceRows = PRICES_BY_HOTEL[id] || [];
       var now = new Date();
       var todayIso = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0");
-      var startDates = new Set([todayIso]);
-      if (hallaIsValidIsoDate(state.startDate)) startDates.add(String(state.startDate));
+      var startDates = new Set();
+      function addCandidate(value){
+        var iso = String(value || "");
+        if (hallaIsValidIsoDate(iso) && iso >= todayIso) startDates.add(iso);
+      }
+      addCandidate(todayIso);
+      addCandidate(state.startDate);
+      // A stay's total changes only when its first or last night crosses a rate boundary.
+      // Test both sides of every boundary, including the stay-length offset, without scanning every calendar day.
       priceRows.forEach(function(row){
-        if (Number(row.rIdx) === roomIndex && hallaIsValidIsoDate(row.from) && String(row.from) >= todayIso) startDates.add(String(row.from));
+        if (Number(row.rIdx) !== roomIndex || !hallaIsValidIsoDate(row.from) || !hallaIsValidIsoDate(row.to)) return;
+        var boundaries = [String(row.from), addDays(String(row.to), 1)];
+        boundaries.forEach(function(boundary){
+          addCandidate(boundary);
+          addCandidate(addDays(boundary, -1));
+          addCandidate(addDays(boundary, -pricedNights));
+          addCandidate(addDays(boundary, -pricedNights - 1));
+        });
       });
+      // Reuse each room/date lookup across overlapping candidate stays.
+      var coverageCache = new Map();
       Array.from(startDates).sort().forEach(function(startDate){
-        if (startDate < todayIso) return;
-        var coverage = window.checkStayNightCoverage(id, roomIndex, startDate, pricedNights);
+        var coverage = window.checkStayNightCoverage(id, roomIndex, startDate, pricedNights, coverageCache);
         if (!coverage || !coverage.allCovered || coverage.ambiguousRates ||
             !Array.isArray(coverage.covered) || coverage.covered.length !== pricedNights) return;
         var total = 0, firstMix = null, valid = true;
@@ -10790,6 +10859,7 @@ renderLiveTransportStrip();
         if (!valid || !firstMix || !Number.isFinite(total) || total <= 0) return;
         var roomCount = Math.max(1, Number(firstMix.roomCount) || 1);
         var roomAdjustment = stop ? Number(stop.customNightAdj) || 0 : 0;
+        // Match renderStops: the custom adjustment is per room per night, and the final total cannot go below zero.
         total = Math.max(0, total + roomAdjustment * roomCount * pricedNights);
         out.push({
           from: startDate,
@@ -10824,26 +10894,31 @@ renderLiveTransportStrip();
     var modalTitle = modal.querySelector(".modal-title");
     if (modalTitle) modalTitle.textContent = "📅 أرخص التواريخ — " + hotelName47(id);
     var body = document.getElementById("cheapestModal47Body");
-    var rows = cheapestDates47(id, 8, stopIndex);
     var stop = (typeof state !== "undefined" && Array.isArray(state.stops))
       ? (state.stops[Number(stopIndex)] || state.stops.find(function(x){ return x && Number(x.hId) === id; }))
       : null;
     var nights = Number(state.mode === "single" ? state.singleNights : (stop && stop.nights)) || Number(state.singleNights) || 1;
     var hotel = HOTEL_MAP[id];
     var room = stop && hotel && Array.isArray(hotel.rooms) ? hotel.rooms[Number(stop.rIdx) || 0] : "الغرفة المختارة";
-    if (!rows.length){
-      body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;line-height:1.8;">لا توجد تواريخ سعرية تغطي كامل الإقامة بنفس فئة الغرفة المختارة، أو توجد فترات أسعار متداخلة تحتاج مراجعة.</div>';
-    } else {
-      body.innerHTML = '<div style="font-size:12.5px;color:rgba(255,255,255,.82);line-height:1.8;margin-bottom:12px;">أقل إجمالي فعلي لنفس الفندق والغرفة وعدد البالغين والليالي المحددة. تم احتساب كل ليلة على حدة واستبعاد الفترات غير المكتملة أو المتداخلة.<br><strong>الغرفة:</strong> '+escHtml(room)+' • <strong>الليالي:</strong> '+nights+' • <strong>الإشغال:</strong> '+Number(state.adults||2)+' بالغ</div>' +
-        rows.map(function(r, i){
-          return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 13px;border:1px solid rgba(212,175,55,.34);border-radius:12px;margin-bottom:8px;background:rgba(212,175,55,.07);">' +
-            '<div><div style="font-weight:800;color:#FDE68A;">'+(i+1)+'. الوصول '+escHtml(r.from)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.74);">المغادرة '+escHtml(r.to)+' • '+escHtml(r.roomLabel)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.7);">متوسط الليلة: '+fmtN(r.nightly)+'</div></div>' +
-            '<div style="font-weight:900;color:#fff;white-space:nowrap;">'+fmtN(r.price)+'<div style="font-size:10.5px;font-weight:400;color:rgba(255,255,255,.68);text-align:left;">إجمالي الإقامة</div></div></div>';
-        }).join("");
-    }
+    var adults = Number(state.adults || 2);
+    body.innerHTML = '<div role="status" aria-live="polite" style="font-size:13px;color:#F4E4B0;padding:12px 4px;">جارٍ تحليل فترات الأسعار وحساب إجمالي الإقامة…</div>';
     openModal47("cheapestModal47");
+    window.requestAnimationFrame(function(){
+      window.setTimeout(function(){
+        var rows = cheapestDates47(id, 8, stopIndex);
+        if (!rows.length){
+          body.innerHTML = '<div style="font-size:13px;color:#F4E4B0;line-height:1.8;">لا توجد تواريخ سعرية تغطي كامل الإقامة بنفس فئة الغرفة المختارة، أو توجد فترات أسعار متداخلة تحتاج مراجعة.</div>';
+          return;
+        }
+        body.innerHTML = '<div style="font-size:12.5px;color:rgba(255,255,255,.82);line-height:1.8;margin-bottom:12px;">أقل إجمالي فعلي لنفس الفندق والغرفة وعدد البالغين والليالي المحددة. تم احتساب كل ليلة على حدة واستبعاد الفترات غير المكتملة أو المتداخلة.<br><strong>الغرفة:</strong> '+escHtml(room)+' • <strong>الليالي:</strong> '+nights+' • <strong>الإشغال:</strong> '+adults+' بالغ</div>' +
+          rows.map(function(r, i){
+            return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 13px;border:1px solid rgba(212,175,55,.34);border-radius:12px;margin-bottom:8px;background:rgba(212,175,55,.07);">' +
+              '<div><div style="font-weight:800;color:#FDE68A;">'+(i+1)+'. الوصول '+escHtml(r.from)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.74);">المغادرة '+escHtml(r.to)+' • '+escHtml(r.roomLabel)+'</div><div style="font-size:11.5px;color:rgba(255,255,255,.7);">متوسط الليلة: '+fmtN(r.nightly)+'</div></div>' +
+              '<div style="font-weight:900;color:#fff;white-space:nowrap;">'+fmtN(r.price)+'<div style="font-size:10.5px;font-weight:400;color:rgba(255,255,255,.68);text-align:left;">إجمالي الإقامة</div></div></div>';
+          }).join("");
+      }, 0);
+    });
   }
-  try { window.hallaCheapestDates47 = cheapestDates47; } catch(_) {}
   // Inject a "cheapest dates" button into each visible hotel card/select area (non-invasive, idempotent)
   function injectCheapestButtons47(){
     try{
@@ -10857,7 +10932,7 @@ renderLiveTransportStrip();
         btn.textContent = "📅 أرخص التواريخ";
         btn.style.marginTop = "6px";
         btn.dataset.stopIndex = sel.dataset.idx || "0";
-        btn.addEventListener("click", function(){ openCheapest47(sel.value, btn.dataset.stopIndex); });
+        btn.addEventListener("click", function(event){ event.preventDefault(); event.stopPropagation(); openCheapest47(sel.value, btn.dataset.stopIndex); });
         var field = sel.closest(".field") || sel.parentNode;
         if (field) field.appendChild(btn);
       });
@@ -13144,7 +13219,8 @@ renderLiveTransportStrip();
   css.textContent =
     "#btnBgToggle52{position:static !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;width:50px !important;height:50px !important;min-width:50px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(212,175,55,.55) !important;background:linear-gradient(180deg,rgba(212,175,55,.14),rgba(6,10,18,.9)) !important;color:#F4D57A !important;cursor:pointer !important;margin:0 6px !important;box-shadow:0 4px 16px rgba(0,0,0,.35) !important;line-height:0 !important;font-size:0 !important}" +
     "#btnBgToggle52:hover{border-color:#F4D57A !important}" +
-    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,214,102,.98)) !important;width:32px !important;height:32px !important;}" +
+    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(255,214,102,1)) drop-shadow(0 0 20px rgba(255,190,32,.9)) !important;width:34px !important;height:34px !important;}" +
+    "body.halla59-light #btnBgToggle52{background:radial-gradient(circle at 50% 35%,#FFFFFF 0%,#FFF4C4 48%,#E5C46B 100%) !important;border:1px solid #B88A24 !important;box-shadow:0 0 0 2px rgba(255,248,220,.7),0 0 16px rgba(255,203,70,.65),0 5px 16px rgba(83,59,10,.22) !important}" +
     "#hallaBg52{position:fixed !important;inset:0 !important;z-index:-2 !important;pointer-events:none !important;overflow:hidden !important;background:radial-gradient(1200px 700px at 85% -10%,rgba(212,175,55,.10),transparent 60%),radial-gradient(1000px 650px at -10% 25%,rgba(14,116,144,.16),transparent 60%),linear-gradient(180deg,#070B14 0%,#060A12 55%,#05070D 100%) !important}" +
     "#hallaBg52 .orb{position:absolute !important;border-radius:50% !important;filter:blur(2px) !important;will-change:transform,opacity !important}" +
     "#hallaBg52 .orb1{width:52vw !important;height:52vw !important;min-width:340px !important;min-height:340px !important;right:-14% !important;top:-22% !important;background:radial-gradient(circle,rgba(212,175,55,.22),rgba(212,175,55,.05) 45%,transparent 68%) !important}" +
@@ -13204,7 +13280,7 @@ renderLiveTransportStrip();
   var LS_THEME = "halla_theme_v59";
   function theme(){ try { return localStorage.getItem(LS_THEME) || "dark"; } catch(_){ return "dark"; } }
   var MOON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="#F4D57A" aria-hidden="true"><path d="M20.8 14.6A9.2 9.2 0 1 1 9.4 3.2a7.2 7.2 0 1 0 11.4 11.4Z"/></svg>';
-  var SUN = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5.1" fill="#FFF1B8"/><g stroke="#FFF1B8" stroke-width="2.25" stroke-linecap="round"><path d="M12 1.6v3M12 19.4v3M1.6 12h3M19.4 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M19.4 4.6l-2.1 2.1M6.7 17.3l-2.1 2.1"/></g></svg>';
+  var SUN = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5.1" fill="#FFFDF0"/><g stroke="#FFF4B8" stroke-width="2.55" stroke-linecap="round"><path d="M12 1.4v3.1M12 19.5v3.1M1.4 12h3.1M19.5 12h3.1M4.4 4.4l2.2 2.2M17.4 17.4l2.2 2.2M19.6 4.4l-2.2 2.2M6.6 17.4l-2.2 2.2"/></g></svg>';
 
   /* ---------- CSS: ثيم فاتح كامل + زر أيقونة فقط + طبقة خلفية ---------- */
   var css = document.createElement("style");
@@ -13218,7 +13294,7 @@ renderLiveTransportStrip();
     /* زر القمر/الشمس — أيقونة فقط */
     "#btnBgToggle52{position:static !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;width:50px !important;height:50px !important;min-width:50px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(212,175,55,.55) !important;background:linear-gradient(180deg,rgba(212,175,55,.14),rgba(6,10,18,.9)) !important;color:#F4D57A !important;cursor:pointer !important;margin:0 6px !important;box-shadow:0 4px 16px rgba(0,0,0,.35) !important;line-height:0 !important;font-size:0 !important}" +
     "#btnBgToggle52:hover{border-color:#F4D57A !important}" +
-    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,214,102,.98)) !important;width:32px !important;height:32px !important;}" +
+    "#btnBgToggle52 svg{display:block !important;filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(255,214,102,1)) drop-shadow(0 0 20px rgba(255,190,32,.9)) !important;width:34px !important;height:34px !important;}" +
     /* الوضع الفاتح: نقلب ألوان التطبيق كله لأبيض/فاتح مقروء */
     "body.halla59-light{--surface:rgba(248,244,234,.97) !important;--surface-solid:#F8F4EA !important;--surface-elev:#EEE7D8 !important;--input-bg:#FBF8F0 !important;--text:#1D2939 !important;--text-2:#344054 !important;--muted:#657184 !important;--gold-text:#76550F !important;--gold-bright:#8A6411 !important;--emerald-text:#12634B !important;--blue-text:#175C7A !important;--amber-text:#8A4B12 !important;--danger:#B42318 !important;--border:rgba(86,74,52,.20) !important;--border-strong:rgba(142,108,38,.30) !important;--shadow-lg:0 18px 44px rgba(48,39,23,.12) !important;color:#1D2939 !important;background:#EEE9DE !important}" +
     "body.halla59-light header{background:rgba(247,242,232,.96) !important;box-shadow:0 10px 30px rgba(70,58,36,.12) !important}" +

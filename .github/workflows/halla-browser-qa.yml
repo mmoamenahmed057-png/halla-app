@@ -53,4 +53,5 @@ jobs:
           path: |
             e2e/halla-qa-report.json
             e2e/halla-qa-final.png
+            e2e/halla-sun-theme.png
           if-no-files-found: ignore
