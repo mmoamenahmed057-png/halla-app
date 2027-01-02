@@ -128,7 +128,7 @@ async function readBody(request) {
 function validateMessages(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "بيانات المحادثة غير صحيحة." };
   const provider = body.provider || "gemini";
-  if (provider !== "gemini" && provider !== "openai") return { error: "المزود المطلوب غير مدعوم." };
+  if (provider !== "gemini" && provider !== "openai" && provider !== "ensemble") return { error: "المزود المطلوب غير مدعوم." };
   if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 24) return { error: "عدد الرسائل يجب أن يكون من 1 إلى 24." };
   let total = 0;
   const messages = [];
@@ -144,14 +144,14 @@ function validateMessages(body) {
   return { value: { provider: provider, messages: messages } };
 }
 
-async function callGemini(messages, env) {
+async function callGemini(messages, env, systemPrompt) {
   if (!env.GEMINI_API_KEY) return { error: "مفتاح Gemini غير مضاف إلى Cloudflare Secrets.", status: 503 };
   const model = String(env.GEMINI_MODEL || "gemini-3.8-flash").trim();
   const contents = messages.map(function (m) {
     return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] };
   });
   const payload = {
-    systemInstruction: { parts: [{ text: String(env.HALLA_SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT) }] },
+    systemInstruction: { parts: [{ text: String(systemPrompt || env.HALLA_SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT) }] },
     contents: contents,
     generationConfig: { maxOutputTokens: 1200, temperature: 0.3 },
   };
@@ -175,12 +175,70 @@ async function callGemini(messages, env) {
   return { value: { provider: "gemini", model: model, text: text, usage: data.usageMetadata || null } };
 }
 
-async function callOpenAI(messages, env) {
+
+async function callEnsemble(messages, env) {
+  const hasGemini = Boolean(env.GEMINI_API_KEY);
+  const hasOpenAI = Boolean(env.OPENAI_API_KEY);
+  if (!hasGemini && !hasOpenAI) {
+    return { error: "لا يوجد مزود AI مُعدّ على الخادم. أضف مفتاح Gemini أو OpenAI في Cloudflare Secrets.", status: 503 };
+  }
+
+  const councilPrompt = [
+    DEFAULT_SYSTEM_PROMPT,
+    "أنت مجلس خبراء متعدد التخصصات داخل Halla. حلّل المهمة من أربع زوايا مستقلة: خبير فهم نية البحث والسفر، خبير بيانات الفنادق والسياسات، خبير الأسعار والقيود الحسابية، ومراجع نقدي يبحث عن التناقضات.",
+    "افصل بين الحقائق الموجودة في مدخلات المستخدم والاستنتاجات. لا تخترع أسماء فنادق أو أسعارًا أو توافرًا أو سياسات أو مزايا.",
+    "إذا كان المطلوب بحثًا، أخرج المرشحات أو الكلمات المنظمة فقط؛ محرك Halla المحلي هو المسؤول عن النتائج والأسعار.",
+    "إذا كان المطلوب صياغة مبيعات، لا تغيّر اختيار Halla ولا تعِد حساب أي سعر.",
+    "أجب بالعربية الواضحة، واستخدم JSON صالحًا فقط عندما يطلب المستخدم بنية JSON."
+  ].join(" ");
+
+  const jobs = [];
+  if (hasGemini) {
+    const prompt = hasOpenAI
+      ? councilPrompt + " دورك: خبير نية العميل والبحث السياحي، وقدّم تحليلًا مستقلًا قابلًا للتحقق."
+      : councilPrompt + " قدّم مراجعة مجلس الخبراء كاملة في إجابة واحدة، مع توضيح ما هو مؤكد وما يحتاج إلى بيانات إضافية.";
+    jobs.push({ provider: "gemini", role: hasOpenAI ? "خبير البحث والنية" : "مجلس الخبراء (Gemini)", run: () => callGemini(messages, env, prompt) });
+  }
+  if (hasOpenAI) {
+    const prompt = hasGemini
+      ? councilPrompt + " دورك: المراجع المستقل ومدقق القيود؛ راجع تحليل المهمة، واكشف الافتراضات والتعارضات، واقترح تصحيحًا دون اختراع حقائق."
+      : councilPrompt + " قدّم مراجعة مجلس الخبراء كاملة في إجابة واحدة، مع توضيح ما هو مؤكد وما يحتاج إلى بيانات إضافية.";
+    jobs.push({ provider: "openai", role: hasGemini ? "المراجع المستقل" : "مجلس الخبراء (OpenAI)", run: () => callOpenAI(messages, env, prompt) });
+  }
+
+  const settled = await Promise.all(jobs.map(async job => {
+    try {
+      const result = await job.run();
+      if (result && result.value) return { provider: job.provider, role: job.role, model: result.value.model, text: result.value.text };
+      return { provider: job.provider, role: job.role, error: result && result.error ? result.error : "تعذر الحصول على رد من الخبير." };
+    } catch {
+      return { provider: job.provider, role: job.role, error: "تعذر الاتصال بهذا الخبير حاليًا." };
+    }
+  }));
+  const experts = settled.filter(item => item.text);
+  if (!experts.length) {
+    const firstError = settled.find(item => item.error);
+    return { error: firstError ? firstError.error : "لم يرجع أي خبير إجابة صالحة.", status: 502 };
+  }
+  const text = experts.map(item => "【" + item.role + " — " + item.provider + "】\n" + item.text).join("\n\n");
+  return {
+    value: {
+      provider: "ensemble",
+      engines: experts.map(item => ({ provider: item.provider, model: item.model, role: item.role })),
+      experts: experts,
+      partial: experts.length !== jobs.length,
+      errors: settled.filter(item => item.error).map(item => ({ provider: item.provider, error: item.error })),
+      text: text
+    }
+  };
+}
+
+async function callOpenAI(messages, env, systemPrompt) {
   if (!env.OPENAI_API_KEY) return { error: "مفتاح OpenAI API غير مضاف إلى Cloudflare Secrets.", status: 503 };
   const model = String(env.OPENAI_MODEL || "gpt-6.2-sol").trim();
   const payload = {
     model: model,
-    instructions: String(env.HALLA_SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT),
+    instructions: String(systemPrompt || env.HALLA_SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT),
     input: messages.map(function (m) { return { role: m.role, content: m.content }; }),
     max_output_tokens: 1200,
     store: false,
@@ -499,9 +557,11 @@ async function handleApi(request, env, origin) {
     if (parsed.error) return json({ error: parsed.error }, 400, headers);
     const validated = validateMessages(parsed.value);
     if (validated.error) return json({ error: validated.error }, 400, headers);
-    const result = validated.value.provider === "gemini"
-      ? await callGemini(validated.value.messages, env)
-      : await callOpenAI(validated.value.messages, env);
+    const result = validated.value.provider === "ensemble"
+      ? await callEnsemble(validated.value.messages, env)
+      : validated.value.provider === "gemini"
+        ? await callGemini(validated.value.messages, env)
+        : await callOpenAI(validated.value.messages, env);
     if (result.error) return json({ error: result.error }, result.status || 502, headers);
     return json(result.value, 200, headers);
   }
