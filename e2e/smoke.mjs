@@ -81,6 +81,24 @@ try {
     }
   });
 
+  await check("cheapest dates modal opens quickly and reopens without rescanning the full price catalogue", async () => {
+    const cheapestButton = page.locator("#stopsContainer button").filter({ hasText: "أرخص التواريخ" }).first();
+    await cheapestButton.waitFor({ state: "visible" });
+    const durations = [];
+    for (let i = 0; i < 3; i++) {
+      const started = Date.now();
+      await cheapestButton.click();
+      await page.locator("#cheapestModal47.open").waitFor({ state: "visible" });
+      durations.push(Date.now() - started);
+      const rows = await page.locator("#cheapestModal47Body").innerText();
+      if (!rows.trim()) throw new Error("Cheapest dates modal opened without content");
+      await page.locator("#cheapestModal47 [data-close47]").click();
+      await page.locator("#cheapestModal47").waitFor({ state: "hidden" });
+    }
+    console.log("INFO cheapest dates open durations (ms): " + durations.join(", "));
+    if (durations[2] > 1200) throw new Error("Cheapest dates modal was still slow on repeat open: " + durations[2] + "ms");
+  });
+
   await check("hotel search and star filter update results", async () => {
     const before = await page.locator("#recTbody tr").count();
     await page.locator("#inpSearch").fill("Dahab");
