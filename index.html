@@ -2554,7 +2554,7 @@ body {
     </div>
     <div class="card-body">
       <div class="filter-strip">
-        <input type="text" class="search-box" id="inpSearch" placeholder="ابحث باسم الفندق أو نوع الغرفة...">
+        <input type="text" class="search-box" id="inpSearch" placeholder="ابحث باسم الفندق أو المدينة أو الوجبة أو الغرفة..."><button type="button" class="btn btn-glass btn-sm" id="btnHallaAiSearch" title="حلّل طلب البحث بالذكاء الاصطناعي">🧠 فهم البحث</button>
         <select id="selFilterCity" style="height:36px;padding:0 10px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-weight:700;font-size:0.82rem;"></select>
         <select id="selFilterStars" style="height:36px;padding:0 10px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-weight:700;font-size:0.82rem;">
           <option value="0">كل النجوم</option>
@@ -2562,7 +2562,7 @@ body {
           <option value="4">4 نجوم فقط ★★★★</option>
           <option value="3">3 نجوم فقط ★★★</option>
         </select>
-        <span class="chip chip-slate" id="recCountBadge">0 نتيجة</span>
+        <span class="chip chip-slate" id="recCountBadge">0 نتيجة</span><div id="hallaAiSearchNote" role="status" aria-live="polite" style="flex-basis:100%;font-size:11px;color:var(--muted);min-height:0;"></div>
       </div>
       <div class="table-wrap">
         <table>
@@ -4170,19 +4170,125 @@ function renderCityFilter() {
     cities.map(c => `<option value="${c}" ${state.filterCity === c ? "selected" : ""}>${c}</option>`).join("");
 }
 
+// Arabic-aware search normalization shared by instant and AI-assisted search.
+function normalizeHallaSearchText(value) {
+  return String(value == null ? "" : value)
+    .normalize("NFKD")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0621-\u064A]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+const HALLA_SEARCH_STOP_WORDS = new Set(["في","من","الى","الي","عن","على","مع","عايز","عاوزه","اريد","محتاج","محتاجه","فندق","فنادق","رحله","رحلة","افضل","احسن","بس","فقط","ال","the","hotel","hotels","please","best"]);
+const HALLA_SEARCH_ALIAS_GROUPS = [
+  ["شرم الشيخ","شرم","sharm el sheikh","sharm"],
+  ["الغردقه","الغردقة","hurghada","ghardaqa"],
+  ["مكادي وسوما باي","مكادي","مكادي باي","سوما باي","سوما","makadi","soma bay"],
+  ["سهل حشيش والجونه","سهل حشيش","الجونه","الجونة","sahl hasheesh","el gouna","gouna"],
+  ["مرسي علم والقصير","مرسى علم","القصير","marsa alam","el quseir","quseir"],
+  ["دهب ونويبع وطابا","دهب","نويبع","طابا","dahab","nweiba","taba"],
+  ["الاسكندريه والساحل","الاسكندريه","الساحل","alexandria","north coast"],
+  ["القاهره والفيوم وبورسعيد","القاهره","الفيوم","بورسعيد","cairo","fayoum","portsaid"],
+  ["الاقصر واسوان وسيوه","الاقصر","اسوان","سيوه","luxor","aswan","siwa"],
+  ["شامل كليا","شامل","الكل شامل","all inclusive","soft ai","soft all inclusive","ai"]
+];
+function getHallaSearchGroups(query) {
+  let remaining = normalizeHallaSearchText(query);
+  const groups = [];
+  const starsMatch = remaining.match(/(?:^|\s)([345])\s*(?:نجوم|نجمه|star|stars)(?:\s|$)/);
+  const stars = starsMatch ? Number(starsMatch[1]) : 0;
+  if (starsMatch) remaining = remaining.replace(starsMatch[0], " ");
+  for (const aliases of HALLA_SEARCH_ALIAS_GROUPS) {
+    const normalized = aliases.map(normalizeHallaSearchText).filter(Boolean);
+    const hit = normalized.find(alias => remaining.includes(alias));
+    if (hit) {
+      groups.push(normalized);
+      remaining = remaining.replace(hit, " ");
+    }
+  }
+  for (const token of normalizeHallaSearchText(remaining).split(" ")) {
+    if (token.length < 2 || HALLA_SEARCH_STOP_WORDS.has(token)) continue;
+    if (/^[0-9]+$/.test(token)) continue;
+    groups.push([token]);
+  }
+  return { groups, stars };
+}
+function hallaEditDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(next[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = next;
+  }
+  return prev[b.length];
+}
+function scoreHallaHotelSearch(h, roomName, meal, query) {
+  if (!query || !query.groups.length) return 1;
+  const extra = DB.extras && DB.extras[String(h.id)];
+  const extraText = extra ? [extra.conditions, ...(extra.dinners || []).map(x => x.note || "")].join(" ") : "";
+  const fields = {
+    name: normalizeHallaSearchText(h.name),
+    region: normalizeHallaSearchText(h.region),
+    line: normalizeHallaSearchText(h.line),
+    room: normalizeHallaSearchText(roomName),
+    meal: normalizeHallaSearchText(meal || h.meal),
+    policy: normalizeHallaSearchText([h.policy, h.childPolicy].join(" ")),
+    basis: normalizeHallaSearchText(h.basis),
+    extras: normalizeHallaSearchText(extraText)
+  };
+  fields.all = Object.values(fields).join(" ");
+  let score = 0;
+  const tokens = fields.all.split(" ");
+  for (const group of query.groups) {
+    let best = 0;
+    for (const alias of group) {
+      if (!alias) continue;
+      if (fields.name.includes(alias)) best = Math.max(best, 40 + Math.min(alias.length, 20));
+      if (fields.region.includes(alias)) best = Math.max(best, 34 + Math.min(alias.length, 15));
+      if (fields.room.includes(alias)) best = Math.max(best, 25 + Math.min(alias.length, 12));
+      if (fields.meal.includes(alias)) best = Math.max(best, 20 + Math.min(alias.length, 10));
+      if (fields.policy.includes(alias) || fields.extras.includes(alias)) best = Math.max(best, 12 + Math.min(alias.length, 8));
+      if (fields.line.includes(alias)) best = Math.max(best, 10);
+      if (!best && alias.length >= 4 && tokens.some(token => token.length >= 4 && hallaEditDistance(token, alias) <= 1)) best = 5;
+    }
+    if (!best) return 0;
+    score += best;
+  }
+  const phrase = normalizeHallaSearchText(query.raw);
+  if (phrase && fields.name.includes(phrase)) score += 100;
+  return score;
+}
+let hallaAiSearchState = { query: "", terms: [], stars: 0, region: "", unsupported: [], status: "idle", note: "" };
+
 function renderRecommendations(totalNights, remaining, details) {
   const selectedIds = new Set(details.map(d => d.hotel.id));
-  const q = state.searchQuery.trim().toLowerCase();
+  const rawQuery = state.searchQuery.trim();
+  const aiActive = hallaAiSearchState.status === "success" && normalizeHallaSearchText(hallaAiSearchState.query) === normalizeHallaSearchText(rawQuery);
+  const effectiveQuery = aiActive && hallaAiSearchState.terms.length ? hallaAiSearchState.terms.join(" ") : rawQuery;
+  const query = getHallaSearchGroups(effectiveQuery);
+  const queryStars = aiActive && hallaAiSearchState.stars ? hallaAiSearchState.stars : query.stars;
+  const queryRegion = aiActive ? hallaAiSearchState.region : "";
+  const requestedStars = state.filterStars || queryStars;
+  const requestedRegion = state.filterCity !== "ALL" ? state.filterCity : queryRegion;
 
   let matches = [];
   for (const h of HOTEL_MAP) {
     if (state.corridor !== "ALL" && h.line !== state.corridor) continue;
-    if (state.filterCity !== "ALL" && h.region !== state.filterCity) continue;
-    if (state.filterStars > 0 && h.stars !== state.filterStars) continue;
+    if (requestedRegion && requestedRegion !== "ALL" && h.region !== requestedRegion) continue;
+    if (requestedStars > 0 && h.stars !== requestedStars) continue;
     const pr = findPriceRow(h.id, state.startDate, null);
     if (!pr) continue;
     const roomName = h.rooms[pr.rIdx] || h.rooms[0];
-    if (q && !h.name.toLowerCase().includes(q) && !roomName.toLowerCase().includes(q) && !h.region.includes(q)) continue;
+    const meal = pr.meal || h.meal;
+    const searchScore = scoreHallaHotelSearch(h, roomName, meal, { ...query, raw: effectiveQuery });
+    if (query.groups.length && !searchScore) continue;
     const mix = calcRoomMix(pr, h.basis, state.adults, state.roomMix);
     if (!mix) continue;
     const total = h.basis.includes("رحلة") ? mix.nightly : mix.nightly * totalNights;
@@ -4190,12 +4296,19 @@ function renderRecommendations(totalNights, remaining, details) {
     const score = remaining !== null ? Math.abs(total - remaining) : total;
     const diff = remaining !== null ? total - remaining : null;
     const pct = remaining && remaining > 0 ? Math.max(0, Math.round((1 - Math.abs(diff) / remaining) * 100)) : null;
-    matches.push({ h, roomName, rIdx: pr.rIdx, meal: pr.meal || h.meal, mix, total, score, diff, pct });
+    matches.push({ h, roomName, rIdx: pr.rIdx, meal, mix, total, score, diff, pct, searchScore });
   }
-  matches.sort((a, b) => a.score - b.score);
+  matches.sort((a, b) => (query.groups.length && b.searchScore !== a.searchScore ? b.searchScore - a.searchScore : a.score - b.score));
   const top30 = matches.slice(0, 30);
 
   document.getElementById("recCountBadge").textContent = `${matches.length} فندق (معروض ${top30.length})`;
+  const aiSearchNote = document.getElementById("hallaAiSearchNote");
+  if (aiSearchNote) {
+    const activeAi = hallaAiSearchState.status === "success" && normalizeHallaSearchText(hallaAiSearchState.query) === normalizeHallaSearchText(rawQuery);
+    aiSearchNote.textContent = activeAi
+      ? hallaAiSearchState.note + (hallaAiSearchState.unsupported.length ? " غير مدعوم في البيانات: " + hallaAiSearchState.unsupported.join("، ") : "")
+      : (hallaAiSearchState.status === "error" ? hallaAiSearchState.note : "");
+  }
   const tbody = document.getElementById("recTbody");
   if (!top30.length) {
     tbody.innerHTML = `<tr><td colspan="11" class="empty-state">لا توجد فنادق مطابقة لهذا النطاق — جرّب «بدون ميزانية» أو وسّع نطاق القرب % أو غيّر التاريخ.</td></tr>`;
@@ -4334,7 +4447,70 @@ document.getElementById("btnWebusToggle")?.addEventListener("click", () => {
 });
 document.getElementById("selWebusDir")?.addEventListener("change", e => { state.webusDir = +e.target.value; renderAll(); });
 document.getElementById("selWebusClass")?.addEventListener("change", e => { state.webusClass = e.target.value; renderAll(); });
-document.getElementById("inpSearch").addEventListener("input", e => { state.searchQuery = e.target.value; renderAll(); });
+document.getElementById("inpSearch").addEventListener("input", e => {
+  state.searchQuery = e.target.value;
+  hallaAiSearchState = { query: "", terms: [], stars: 0, region: "", unsupported: [], status: "idle", note: "" };
+  renderAll();
+});
+document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () => {
+  const query = state.searchQuery.trim();
+  if (!query) { showToast("اكتب طلب البحث الأول."); return; }
+  const button = document.getElementById("btnHallaAiSearch");
+  if (button) { button.disabled = true; button.textContent = "⏳ جاري الفهم..."; }
+  hallaAiSearchState = { query, terms: [], stars: 0, region: "", unsupported: [], status: "loading", note: "الخبراء بيحللوا طلب البحث..." };
+  renderAll();
+  const prompt = [
+    "حلّل طلب بحث سياحي مكتوب بالعربية أو الإنجليزية لتحويله إلى مرشحات بحث منظمة.",
+    "اعمل كمجلس خبراء: خبير فهم نية العميل، خبير بيانات الفنادق، خبير قيود البحث، ومراجع يتأكد أن المرشحات لا تفترض أي معلومة.",
+    "أخرج JSON صالحًا فقط دون Markdown بهذه البنية: { \"search_terms\": string[], \"stars\": 0|3|4|5, \"region\": string|null, \"unsupported_terms\": string[] }.",
+    "search_terms يجب أن تكون كلمات قصيرة قابلة للبحث داخل اسم الفندق أو المدينة أو نوع الغرفة أو الوجبة أو سياسة الفندق، مع توحيد الأخطاء الإملائية والمرادفات.",
+    "stars استخرجها فقط إذا ذكر العميل عدد النجوم صراحة.",
+    "region يجب أن تكون قيمة مطابقة حرفيًا لأحد المناطق المتاحة أو null.",
+    "المناطق المتاحة: " + JSON.stringify(DB.regions),
+    "ممنوع تخمين مزايا أو خدمات أو أسعار أو توافر. أي طلب ميزة غير موجودة كحقل مؤكد ضعه في unsupported_terms.",
+    "طلب العميل: " + query
+  ].join("\n");
+  const result = typeof window.hallaRequestAiCouncil === "function"
+    ? await window.hallaRequestAiCouncil(prompt)
+    : (typeof window.hallaRequestAiText === "function" ? await window.hallaRequestAiText(prompt) : { ok: false, error: "خدمة AI غير جاهزة." });
+  if (normalizeHallaSearchText(state.searchQuery) !== normalizeHallaSearchText(query)) {
+    if (button) { button.disabled = false; button.textContent = "🧠 فهم البحث"; }
+    return;
+  }
+  if (!result || !result.ok) {
+    hallaAiSearchState = { query, terms: [], stars: 0, region: "", unsupported: [], status: "error", note: result && result.error ? result.error : "تعذر تحليل طلب البحث." };
+  } else {
+    try {
+      const expertTexts = Array.isArray(result.experts)
+        ? result.experts.slice().sort((a, b) => (a.provider === "gemini" ? -1 : 0) - (b.provider === "gemini" ? -1 : 0)).map(x => x.text).filter(Boolean)
+        : [];
+      const candidates = expertTexts.concat([result.text || ""]);
+      let parsed = null;
+      let parseFailure = null;
+      for (const candidate of candidates) {
+        const raw = String(candidate || "").trim();
+        const start = raw.indexOf("{");
+        const end = raw.lastIndexOf("}");
+        if (start < 0 || end < start) continue;
+        try {
+          const value = JSON.parse(raw.slice(start, end + 1));
+          if (value && typeof value === "object" && !Array.isArray(value)) { parsed = value; break; }
+        } catch (error) { parseFailure = error; }
+      }
+      if (!parsed) throw new Error(parseFailure ? "لم يرجع أي خبير JSON صالحًا." : "لا يوجد JSON في رد الخبراء.");
+      const terms = Array.isArray(parsed.search_terms) ? parsed.search_terms.map(x => String(x || "").trim()).filter(Boolean).slice(0, 8) : [];
+      const stars = [3,4,5].includes(Number(parsed.stars)) ? Number(parsed.stars) : 0;
+      const region = DB.regions.includes(String(parsed.region || "")) ? String(parsed.region) : "";
+      const unsupported = Array.isArray(parsed.unsupported_terms) ? parsed.unsupported_terms.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5) : [];
+      if (!terms.length && !stars && !region) throw new Error("لم أستطع استخراج مرشحات واضحة من الطلب.");
+      hallaAiSearchState = { query, terms, stars, region, unsupported, status: "success", note: "تم تحويل طلبك إلى مرشحات بحث قابلة للتحقق من بيانات Halla." + (result.engines && result.engines.length ? " الخبراء المشاركون: " + result.engines.map(x => x.provider === "gemini" ? "Gemini" : x.provider === "openai" ? "OpenAI" : x.provider).join(" + ") + "." : "") };
+    } catch (error) {
+      hallaAiSearchState = { query, terms: [], stars: 0, region: "", unsupported: [], status: "error", note: "رد الذكاء الاصطناعي لم يكن بصيغة مرشحات صالحة: " + (error.message || "خطأ غير معروف") };
+    }
+  }
+  if (button) { button.disabled = false; button.textContent = "🧠 فهم البحث"; }
+  renderAll();
+});
 document.getElementById("selFilterCity").addEventListener("change", e => { state.filterCity = e.target.value; renderAll(); });
 document.getElementById("selFilterStars").addEventListener("change", e => { state.filterStars = +e.target.value; renderAll(); });
 
@@ -6428,6 +6604,9 @@ function findBestPackageForBudget() {
 }
 
 let lastSalesPitchText = "";
+let smartAssistAiKey = "";
+let smartAssistAiPrompt = "";
+let smartAssistAiState = { key: "", status: "idle", text: "", error: "" };
 window.copySmartSalesPitch = function() {
   if (lastSalesPitchText && typeof copyText === "function") {
     copyText(lastSalesPitchText);
@@ -6490,6 +6669,43 @@ function renderSmartAssist() {
         ? (allPkgs.filter(p => p.hid !== best.hid && p.total > best.total && p.total <= Math.max(budget, best.total) * 1.25 && p.stars >= best.stars).sort((a, b) => a.total - b.total)[0] || null)
         : (allPkgs.slice().filter(p => p.hid !== best.hid).sort((a, b) => (b.stars - a.stars) || (b.total - a.total))[0] || null))
     : null;
+
+  // AI only writes the sales explanation. Halla's local calculator remains the source of truth.
+  const aiPackageData = p => p ? {
+    hotel: String(p.name || ""),
+    city: String(p.city || ""),
+    stars: Number(p.stars) || 0,
+    board: String(p.board || ""),
+    nights: Number(p.nights) || 0,
+    room: String(p.roomLabel || ""),
+    transport: Number(p.busCost) > 0
+      ? { brand: String(p.busBrand || ""), direction: p.busDir === 1 ? "ذهاب فقط" : "ذهاب وعودة" }
+      : (p.busAvailable ? "لم تُضف انتقالات" : "غير متاح لهذا الخط"),
+    trips: Array.isArray(p.trips) ? p.trips.map(t => String(t.name || "")) : []
+  } : null;
+  const aiContext = {
+    region: activeRegionLabel,
+    budgetDefined: hasBudget,
+    budgetFit: best && hasBudget ? best.total <= budget : null,
+    adults: adults,
+    children: kids,
+    startDate: String(state.startDate || ""),
+    mainRecommendation: aiPackageData(best),
+    economyAlternative: aiPackageData(saver),
+    upgradeOption: aiPackageData(upsell)
+  };
+  smartAssistAiKey = JSON.stringify(aiContext);
+  smartAssistAiPrompt = [
+    "أنت مجلس خبراء مبيعات سياحية داخل تطبيق Halla: خبير مبيعات، خبير فنادق، ومراجع مستقل للدقة. اتفقوا على صياغة واحدة واضحة دون افتراضات.",
+    "حلّل المرشح الأساسي والبديل الاقتصادي وخيار الترقية اعتمادًا على بيانات Halla المرفقة فقط.",
+    "اكتب بالعربية المصرية الواضحة 3 إلى 5 جمل قصيرة وعملية تساعد موظف المبيعات على عرض الترشيح وإقناع العميل.",
+    "لا تغيّر اختيار Halla الأساسي، ولا تعِد ترتيب الفنادق، ولا تحسب أي أسعار.",
+    "ممنوع ذكر أي أسعار أو مبالغ أو خصومات؛ الحسابات والأسعار المعروضة في Halla هي المرجع النهائي.",
+    "لا تخترع مزايا فندق أو سياسة أطفال أو إتاحة أو موقعًا أو خدمة غير موجودة صراحةً في البيانات.",
+    "لا تقل إن الاختيار داخل الميزانية إلا إذا كانت budgetFit تساوي true. وإذا لم توجد ميزانية، لا تفترض ميزانية.",
+    "بيانات المرشحين المحسوبة من Halla:",
+    JSON.stringify(aiContext)
+  ].join("\n");
 
   const tips = [];
 
@@ -6580,12 +6796,59 @@ function renderSmartAssist() {
     }
   }
 
-  box.innerHTML = `<div style="font-weight:800;color:#86efac;margin-bottom:4px;">💡 مساعد البيع الذكي — دماغ السيلز (ترشيح + توفير + Upsell + رسالة إغلاق جاهزة)</div>` + tips.join("");
+  const aiState = smartAssistAiState.key === smartAssistAiKey ? smartAssistAiState : null;
+  const aiOutput = aiState && aiState.status === "success"
+    ? escOnline(aiState.text)
+    : aiState && aiState.status === "error"
+      ? "⚠️ " + escOnline(aiState.error)
+      : aiState && aiState.status === "loading"
+        ? "⏳ جاري إعداد الصياغة..."
+        : "الترشيح والحسابات ثابتة من Halla؛ الذكاء الاصطناعي سيحسّن طريقة عرضها فقط.";
+  const aiButtonLabel = aiState && aiState.status === "loading"
+    ? "⏳ جاري العمل..."
+    : aiState && aiState.status === "success"
+      ? "↻ إعادة صياغة الاقتراح"
+      : aiState && aiState.status === "error"
+        ? "إعادة المحاولة"
+        : "✨ صياغة الاقتراح بالذكاء الاصطناعي";
+  const aiPanel = `
+    <div style="background:rgba(59,130,246,.09);border:1px solid rgba(96,165,250,.32);border-radius:12px;padding:11px 12px;margin-top:10px;">
+      <div style="font-weight:800;color:#bfdbfe;margin-bottom:5px;">🤖 تحسين الاقتراح بالذكاء الاصطناعي</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Gemini يصيغ طريقة عرض الترشيح والبدائل من بيانات Halla فقط، ولا يغيّر أي سعر أو حساب.</div>
+      <button type="button" class="btn btn-glass btn-sm" id="btnSmartAssistAi" ${!best || (aiState && aiState.status === "loading") ? "disabled" : ""}>${aiButtonLabel}</button>
+      <div id="smartAssistAiResult" aria-live="polite" style="white-space:pre-wrap;line-height:1.7;margin-top:8px;font-size:12.5px;color:#e2e8f0;">${aiOutput}</div>
+    </div>`;
+  box.innerHTML = `<div style="font-weight:800;color:#86efac;margin-bottom:4px;">💡 مساعد البيع الذكي — دماغ السيلز (ترشيح + توفير + Upsell + رسالة إغلاق جاهزة)</div>` + tips.join("") + aiPanel;
   box.classList.add("open");
 }
 
 document.getElementById("btnSmartAssistToggle")?.addEventListener("click", () => {
   smartAssistOn = !smartAssistOn;
+  renderSmartAssist();
+});
+
+document.addEventListener("click", async event => {
+  const trigger = event.target && event.target.closest ? event.target.closest("#btnSmartAssistAi") : null;
+  if (!trigger) return;
+  event.preventDefault();
+  const requestKey = smartAssistAiKey;
+  const prompt = smartAssistAiPrompt;
+  if (!requestKey || !prompt) return;
+
+  smartAssistAiState = { key: requestKey, status: "loading", text: "", error: "" };
+  renderSmartAssist();
+
+  if (typeof window.hallaRequestAiText !== "function") {
+    smartAssistAiState = { key: requestKey, status: "error", text: "", error: "خدمة AI لم تكتمل تهيئتها في هذه النسخة. حدّث الصفحة وحاول مرة أخرى." };
+    renderSmartAssist();
+    return;
+  }
+
+  const result = typeof window.hallaRequestAiCouncil === "function" ? await window.hallaRequestAiCouncil(prompt) : await window.hallaRequestAiText(prompt);
+  if (smartAssistAiKey !== requestKey) return; // Ignore a response for an older search.
+  smartAssistAiState = result && result.ok && result.text
+    ? { key: requestKey, status: "success", text: result.text, error: "" }
+    : { key: requestKey, status: "error", text: "", error: result && result.error ? result.error : "لم يصل رد من نموذج الذكاء الاصطناعي." };
   renderSmartAssist();
 });
 
@@ -9987,27 +10250,22 @@ renderLiveTransportStrip();
 
   /* ---------- 2) AI copilot: never-silent local answers + external model when enabled ---------- */
   var aiHealthCache=null;
+  var aiHealthCacheAt=0;
   async function getAiHealth(){
-    if(aiHealthCache) return aiHealthCache;
+    if(aiHealthCache && Date.now()-aiHealthCacheAt<15000) return aiHealthCache;
     try{
       var r=await fetch(API+"/api/health",{cache:"no-store"});
       aiHealthCache=await r.json();
-    }catch(e){ aiHealthCache={ok:false}; }
+      aiHealthCacheAt=Date.now();
+    }catch(e){ aiHealthCache={ok:false}; aiHealthCacheAt=Date.now(); }
     return aiHealthCache;
   }
   function findAccessToken(){
     try{
-      for(var i=0;i<localStorage.length;i++){
-        var k=localStorage.key(i); if(!k) continue;
-        try{
-          var v=JSON.parse(localStorage.getItem(k)||"null");
-          if(v && typeof v==="object"){
-            if(typeof v.access_token==="string") return v.access_token;
-            if(v.currentSession && typeof v.currentSession.access_token==="string") return v.currentSession.access_token;
-            if(v.session && typeof v.session.access_token==="string") return v.session.access_token;
-          }
-        }catch(_){}
-      }
+      var v=JSON.parse(localStorage.getItem("halla_supabase_auth_premium_v43")||"null");
+      if(v && typeof v.access_token==="string") return v.access_token;
+      if(v && v.currentSession && typeof v.currentSession.access_token==="string") return v.currentSession.access_token;
+      if(v && v.session && typeof v.session.access_token==="string") return v.session.access_token;
     }catch(_){}
     return "";
   }
@@ -10020,17 +10278,47 @@ renderLiveTransportStrip();
     log.appendChild(d);
     try{ log.scrollTop=log.scrollHeight; }catch(_){}
   }
-  async function tryExternalAi(question){
-    if(!question) return;
+  function appendAiStatusMsg(message){
+    var log=document.querySelector("#aiCopilotModal .ai-chat-log");
+    if(!log) return;
+    var d=document.createElement("div");
+    d.className="ai-msg bot";
+    d.innerHTML="<div><strong>⚠️ حالة نموذج AI:</strong></div><div>"+escHtml(message)+"</div>";
+    log.appendChild(d);
+    try{ log.scrollTop=log.scrollHeight; }catch(_){}
+  }
+  async function requestExternalAi(question, providerOverride){
+    if(!question) return {ok:false,error:"اكتب المطلوب أولًا."};
     var h=await getAiHealth();
-    if(!h || !h.ok || !h.aiEnabled) return;
+    if(!h || !h.ok) return {ok:false,error:"تعذر الاتصال بخادم Halla للتحقق من حالة AI."};
+    if(!h.aiEnabled) return {ok:false,error:"مساعد AI الخارجي غير مفعّل حاليًا على الخادم."};
+    if(!h.geminiConfigured && !h.openaiConfigured) return {ok:false,error:"لم يتم إعداد مفتاح لمزود AI على الخادم."};
+    var selectedProvider = providerOverride || (h.geminiConfigured?"gemini":"openai");
+    if(providerOverride === "ensemble" && !h.aiCouncilSupported) selectedProvider = h.geminiConfigured ? "gemini" : "openai";
     var token=findAccessToken();
-    if(!token) return;
+    if(!token) return {ok:false,error:"سجّل الدخول بحساب Halla أولًا لاستخدام AI الخارجي."};
     try{
-      var r=await fetch(API+"/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({provider:(h.geminiConfigured?"gemini":"openai"),messages:[{role:"user",content:question}]})});
+      var r=await fetch(API+"/api/ai/chat",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({provider:selectedProvider,messages:[{role:"user",content:question}]}),
+        cache:"no-store"
+      });
       var j=await r.json().catch(function(){return {};});
-      if(r.ok && j && j.text){ appendAiExternalMsg(j.text); }
-    }catch(_){}
+      if(!r.ok) return {ok:false,error:j && j.error ? j.error : "فشل طلب AI (HTTP "+r.status+")."};
+      if(!j || typeof j.text!=="string" || !j.text.trim()) return {ok:false,error:"الخادم لم يرجع نصًا صالحًا من نموذج AI."};
+      return {ok:true,text:j.text.trim(),model:j.model||"",engines:Array.isArray(j.engines)?j.engines:[],experts:Array.isArray(j.experts)?j.experts:[],partial:Boolean(j.partial)};
+    }catch(_){
+      return {ok:false,error:"تعذر الاتصال بخدمة AI. تحقق من الإنترنت وحاول مرة أخرى."};
+    }
+  }
+  window.hallaRequestAiText=requestExternalAi;
+  window.hallaRequestAiCouncil=function(question){ return requestExternalAi(question,"ensemble"); };
+  async function tryExternalAi(question){
+    var result=await requestExternalAi(question,"ensemble");
+    if(result.ok) appendAiExternalMsg(result.text);
+    else appendAiStatusMsg(result.error);
+    return result;
   }
   if(typeof window.runHallaAiQuery==="function"){
     var originalAiQuery=window.runHallaAiQuery;
