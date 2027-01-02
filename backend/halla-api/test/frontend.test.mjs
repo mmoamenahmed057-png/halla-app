@@ -108,6 +108,8 @@ test("hotel city mapping separates the combined destination regions", () => {
   assert.equal(sandbox.resolve("Fiord Club Resort & Spa", "دهب ونويبع وطابا"), "نويبع");
   assert.equal(sandbox.resolve("JAZ Elite Asteria", "الغردقة"), "سهل حشيش");
   assert.equal(sandbox.resolve("Pickalbatros Sands Port Ghalib", "مرسى علم والقصير"), "بورت غالب");
+  assert.equal(sandbox.resolve("JAZ Elite Riviera", "مرسى علم والقصير"), "بورت غالب");
+  assert.equal(sandbox.resolve("Malikia Resort Abu Dabbab", "مرسى علم والقصير"), "أبو دباب");
   assert.equal(sandbox.resolve("Creek El Gouna", "سهل حشيش والجونة"), "الجونة");
 });
 
