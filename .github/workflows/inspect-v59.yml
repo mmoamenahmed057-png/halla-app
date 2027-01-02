@@ -1,4 +1,4 @@
-name: Inspect Halla V59 archive
+name: Inspect and deploy Halla V59
 on:
   push:
     branches: [main]
@@ -7,14 +7,14 @@ on:
       - '.github/workflows/inspect-v59.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
-  inspect:
+  inspect-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and inspect V59
+      - name: Extract and validate V59
         run: |
           set -euo pipefail
           test -f halla-v59.zip
@@ -23,18 +23,37 @@ jobs:
           unzip -o halla-v59.zip -d /tmp/v59
           test -f /tmp/v59/index.html
           echo "=== FILES ==="
-          find /tmp/v59 -maxdepth 3 -type f -printf '%p %s bytes\n'
+          find /tmp/v59 -maxdepth 3 -type f -printf '%p %s bytes\\n'
           echo "=== VERSION MARKERS ==="
-          grep -Eo 'Halla[^<]{0,80}V[0-9]+(\.[0-9]+)?|V[0-9]+(\.[0-9]+)?' /tmp/v59/index.html | head -30 || true
+          grep -Eo 'Halla[^<]{0,80}V[0-9]+(\\.[0-9]+)?|V[0-9]+(\\.[0-9]+)?' /tmp/v59/index.html | head -30 || true
           echo "=== INTEGRATION MARKERS ==="
           for token in 'supabase' 'HALLA_API' 'halla-api.mmoamenahmed057.workers.dev' 'createClient' 'commission' 'prices'; do
             if grep -qi "$token" /tmp/v59/index.html; then echo "$token: present"; else echo "$token: absent"; fi
           done
           echo "=== HTML SIZE ==="
           wc -c /tmp/v59/index.html
-          cp /tmp/v59/index.html ./v59-inspection-index.html
-      - uses: actions/upload-artifact@v4
-        with:
-          name: halla-v59-inspection
-          path: v59-inspection-index.html
-          retention-days: 3
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('/tmp/v59/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          for (const [i, m] of scripts.entries()) {
+            if (!m[2].trim()) continue;
+            const file = '/tmp/v59-inline-' + i + '.js';
+            fs.writeFileSync(file, m[2]);
+            require('child_process').execFileSync('node', ['--check', file], {stdio:'inherit'});
+          }
+          console.log('Inline JavaScript syntax checks passed.');
+          NODE
+          cp /tmp/v59/index.html ./index.html
+      - name: Publish V59 to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "V59 content is already deployed in main."
+          else
+            git commit -m "Deploy Halla V59 frontend"
+            git push origin HEAD:main
+          fi
