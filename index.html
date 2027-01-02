@@ -10681,12 +10681,43 @@ renderLiveTransportStrip();
     m.className = "modal-backdrop";
     m.id = id;
     m.setAttribute("aria-hidden","true");
-    m.innerHTML = '<div class="modal" style="max-width:'+(maxWidth||820)+'px;"><div class="modal-header"><div class="modal-title">'+escHtml(title)+'</div><button type="button" class="btn btn-outline btn-sm" data-close47="'+id+'">× إغلاق</button></div><div class="modal-body" style="max-height:74vh;overflow-y:auto;" id="'+id+'Body"></div></div>';
+    m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="'+id+'Title" style="max-width:'+(maxWidth||820)+'px;"><div class="modal-header"><div class="modal-title" id="'+id+'Title">'+escHtml(title)+'</div><button type="button" class="btn btn-outline btn-sm" data-close47="'+id+'" aria-label="إغلاق النافذة">× إغلاق</button></div><div class="modal-body" style="max-height:74vh;overflow-y:auto;" id="'+id+'Body"></div></div>';
     document.body.appendChild(m);
+    // Bind directly to the modal controls; do not rely only on document-level bubbling.
+    var closeButton = m.querySelector("[data-close47]");
+    if (closeButton) closeButton.addEventListener("click", function(event){
+      event.preventDefault();
+      event.stopPropagation();
+      closeModal47(id);
+    });
+    m.addEventListener("click", function(event){
+      if (event.target === m) closeModal47(id);
+    });
     return m;
   }
-  function openModal47(id){ var m=document.getElementById(id); if(m){ m.classList.add("open"); m.setAttribute("aria-hidden","false"); } }
-  function closeModal47(id){ var m=document.getElementById(id); if(m){ m.classList.remove("open"); m.setAttribute("aria-hidden","true"); } }
+  function openModal47(id){
+    var m=document.getElementById(id);
+    if(m){
+      m.classList.add("open");
+      m.setAttribute("aria-hidden","false");
+      var closeButton=m.querySelector("[data-close47]");
+      if(closeButton) closeButton.focus({preventScroll:true});
+    }
+  }
+  function closeModal47(id){
+    var m=document.getElementById(id);
+    if(m){
+      m.classList.remove("open");
+      m.setAttribute("aria-hidden","true");
+    }
+  }
+  document.addEventListener("keydown", function(event){
+    if(event.key !== "Escape") return;
+    var opened = document.querySelectorAll(".modal-backdrop.open");
+    opened.forEach(function(modal){
+      if(modal.id) closeModal47(modal.id);
+    });
+  });
   document.addEventListener("click", function(e){
     var c = e.target && e.target.closest ? e.target.closest("[data-close47]") : null;
     if (c) closeModal47(c.getAttribute("data-close47"));
