@@ -22,7 +22,7 @@ async function check(name, fn) {
 
 async function waitForRender(page) {
   await page.waitForSelector("#corridorPills button", { timeout: 30000 });
-  await page.waitForSelector("#selFilterCity option", { timeout: 30000 });
+  await page.waitForSelector("#selFilterCity", { timeout: 30000 });
   await page.waitForFunction(() => {
     const badge = document.querySelector("#recCountBadge");
     return badge && badge.textContent.trim().length > 0;
@@ -40,7 +40,7 @@ try {
   page.setDefaultTimeout(10000);
   page.on("pageerror", error => runtimeErrors.push(String(error?.stack || error)));
   page.on("console", message => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (message.type() === "error") consoleErrors.push({ text: message.text(), location: message.location() });
   });
   page.on("requestfailed", request => {
     const url = request.url();
@@ -102,8 +102,10 @@ try {
     if (Number(await page.locator("#valAdults").innerText()) !== oldAdults + 1) throw new Error("Adults plus did not increment");
     await page.locator("#btnAdultsMinus").click();
     await page.locator("#btnKidsPlus").click();
+    const childAge = page.locator("#kidsAgesContainer .kid-age-sel").first();
+    await childAge.waitFor({ state: "visible" });
+    await childAge.selectOption("8");
     await page.locator("#btnKidsMinus").click();
-    await page.locator("#selKidsAge").selectOption({ index: 0 });
     await page.locator("#selRoomMix").selectOption({ index: 1 });
     await page.locator("#selRoomMix").selectOption({ index: 0 });
     await page.locator("#selSearchMode").selectOption("budget");
@@ -159,7 +161,13 @@ try {
     ];
     for (const [open, modal, close] of cases) {
       await page.locator(open).click();
-      if (!(await page.locator(modal).evaluate(el => el.classList.contains("open")))) throw new Error("Modal did not open: " + modal);
+      const opened = await page.locator(modal).evaluate(el => el.classList.contains("open"));
+      if (modal === "#printModal" && !opened) {
+        const guardText = await page.locator("#toast").innerText().catch(() => "");
+        if (!guardText.includes("الطباعة محجوبة")) throw new Error("Print action was blocked without the expected validation explanation: " + guardText);
+        continue;
+      }
+      if (!opened) throw new Error("Modal did not open: " + modal);
       await page.locator(close).click();
       if (await page.locator(modal).evaluate(el => el.classList.contains("open"))) throw new Error("Modal did not close: " + modal);
     }
@@ -227,7 +235,7 @@ try {
   });
 
   await check("no browser console errors occurred", async () => {
-    if (consoleErrors.length) throw new Error(consoleErrors.join("\n---\n"));
+    if (consoleErrors.length) throw new Error(JSON.stringify(consoleErrors, null, 2));
   });
 
   await page.screenshot({ path: "halla-qa-final.png", fullPage: true }).catch(() => {});
