@@ -3190,7 +3190,8 @@ function resolveHallaHotelCity(name, region) {
   if (region === "سهل حشيش والجونة") return /gouna|tawila/i.test(n) ? "الجونة" : "سهل حشيش";
   if (region === "مرسى علم والقصير") {
     if (/quseir/i.test(n)) return "القصير";
-    if (/port ghalib/i.test(n)) return "بورت غالب";
+    if (/abu dabbab|malikia/i.test(n)) return "أبو دباب";
+    if (/port ghalib|jaz elite riviera/i.test(n)) return "بورت غالب";
     return "مرسى علم";
   }
   if (region === "دهب ونويبع وطابا") {
