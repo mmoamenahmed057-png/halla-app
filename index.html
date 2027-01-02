@@ -3195,7 +3195,8 @@ function resolveHallaHotelCity(name, region) {
   }
   if (region === "دهب ونويبع وطابا") {
     if (/taba|nelson village/i.test(n)) return "طابا";
-    if (/nweiba|nuweiba|fiord|qunay/i.test(n)) return "نويبع";
+    if (/qunay/i.test(n)) return "دهب";
+    if (/nweiba|nuweiba|fiord/i.test(n)) return "نويبع";
     if (/dahab/i.test(n)) return "دهب";
     return region;
   }
