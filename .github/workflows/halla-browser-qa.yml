@@ -31,7 +31,7 @@ jobs:
         working-directory: e2e
         run: npm install --no-audit --no-fund
       - name: Install Chromium
-        run: npx --prefix e2e playwright install --with-deps chromium
+        run: npx --prefix e2e playwright install chromium
       - name: Run interactive production checks
         run: npm --prefix e2e test
         env:
