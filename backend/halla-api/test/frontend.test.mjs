@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../../../index.html", import.meta.url), "utf8");
 
 test("frontend remains on Halla V59 without a version bump", () => {
   assert.match(html, /Halla Premium V59/);
