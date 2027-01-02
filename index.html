@@ -4481,12 +4481,23 @@ document.getElementById("btnHallaAiSearch")?.addEventListener("click", async () 
     hallaAiSearchState = { query, terms: [], stars: 0, region: "", unsupported: [], status: "error", note: result && result.error ? result.error : "تعذر تحليل طلب البحث." };
   } else {
     try {
-      const primaryExpert = Array.isArray(result.experts) ? (result.experts.find(x => x.provider === "gemini" && x.text) || result.experts.find(x => x.text)) : null;
-      const raw = String(primaryExpert ? primaryExpert.text : result.text || "").trim();
-      const start = raw.indexOf("{");
-      const end = raw.lastIndexOf("}");
-      if (start < 0 || end < start) throw new Error("لا يوجد JSON في الرد.");
-      const parsed = JSON.parse(raw.slice(start, end + 1));
+      const expertTexts = Array.isArray(result.experts)
+        ? result.experts.slice().sort((a, b) => (a.provider === "gemini" ? -1 : 0) - (b.provider === "gemini" ? -1 : 0)).map(x => x.text).filter(Boolean)
+        : [];
+      const candidates = expertTexts.concat([result.text || ""]);
+      let parsed = null;
+      let parseFailure = null;
+      for (const candidate of candidates) {
+        const raw = String(candidate || "").trim();
+        const start = raw.indexOf("{");
+        const end = raw.lastIndexOf("}");
+        if (start < 0 || end < start) continue;
+        try {
+          const value = JSON.parse(raw.slice(start, end + 1));
+          if (value && typeof value === "object" && !Array.isArray(value)) { parsed = value; break; }
+        } catch (error) { parseFailure = error; }
+      }
+      if (!parsed) throw new Error(parseFailure ? "لم يرجع أي خبير JSON صالحًا." : "لا يوجد JSON في رد الخبراء.");
       const terms = Array.isArray(parsed.search_terms) ? parsed.search_terms.map(x => String(x || "").trim()).filter(Boolean).slice(0, 8) : [];
       const stars = [3,4,5].includes(Number(parsed.stars)) ? Number(parsed.stars) : 0;
       const region = DB.regions.includes(String(parsed.region || "")) ? String(parsed.region) : "";
