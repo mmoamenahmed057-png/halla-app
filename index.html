@@ -13122,7 +13122,7 @@ renderLiveTransportStrip();
   if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", setup); } else { setup(); }
   setTimeout(setup, 1000);
   setTimeout(setup, 2500);
-  setInterval(render, 900);
+  // V59 owns the shared theme button; avoid the legacy V58 renderer overwriting its icon and label.
 })();
 </script>
 
@@ -13173,6 +13173,9 @@ renderLiveTransportStrip();
     wrap.innerHTML = '<canvas id="hallaBg59Canvas"></canvas><div class="glow" id="hallaGlow59a"></div><div class="glow" id="hallaGlow59b"></div>';
     document.body.insertBefore(wrap, document.body.firstChild);
   }
+  // Remove the older opaque V52/V58 background layer so it cannot cover the V59 warm light theme.
+  var legacyBackground = document.getElementById("hallaBg52");
+  if (legacyBackground && legacyBackground !== wrap) legacyBackground.remove();
   var canvas = document.getElementById("hallaBg59Canvas");
   var ctx = canvas.getContext("2d");
   var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
