@@ -6,10 +6,12 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Use the repository candidate, not the deployed production copy.
 // The preview serves the exact V59 maintenance candidate for deterministic regression checks.
+// The browser QA server exposes only the candidate frontend, not private files.
 const indexPath = path.resolve(here, "..", "index.html");
 // CI serves the exact candidate index.html so browser checks exercise the proposed V59 update.
 const html = fs.readFileSync(indexPath);
 // Only the browser-test runner uses this local, read-only preview server.
+// The preview remains read-only and serves the exact V59 candidate HTML.
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, "http://127.0.0.1:4173").pathname;
   if (pathname === "/" || pathname === "/index.html") {

@@ -4,7 +4,7 @@
 
 ## مكونات السلسلة
 
-- **واجهة الإنتاج:** [https://halla-app.pages.dev](https://halla-app.pages.dev) — مصدرها الحالي في المستودع هو `index.html` (Halla Premium V43.2).
+- **واجهة الإنتاج:** [https://halla-app.pages.dev](https://halla-app.pages.dev) — مصدرها في المستودع هو `index.html` على فرع `main` (Halla Premium V59). النشر مضبوط على Cloudflare Pages Direct Upload؛ دمج التعديلات في GitHub لا ينشرها تلقائيًا، ويلزم رفع النسخة المعتمدة إلى Pages.
 - **Supabase:** مشروع `halla-concierge` للمصادقة وقاعدة البيانات.
 - **Cloudflare Worker:** `halla-api` — هذا المجلد هو مصدر كود الـWorker.
 - **GitHub:** المستودع `mmoamenahmed057-png/halla-app`؛ فرع بناء الـWorker المحدد في إعداد Cloudflare هو `feature/halla-api-backend`.
