@@ -146,7 +146,7 @@ function validateMessages(body) {
 
 async function callGemini(messages, env, systemPrompt) {
   if (!env.GEMINI_API_KEY) return { error: "مفتاح Gemini غير مضاف إلى Cloudflare Secrets.", status: 503 };
-  const model = String(env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+  const model = String(env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
   const contents = messages.map(function (m) {
     return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] };
   });
